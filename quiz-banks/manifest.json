@@ -7,7 +7,7 @@
       "quizSlug": "big-quiz",
       "file": "quiz-banks/Sample/Big Quiz.html",
       "questionCount": 125,
-      "updatedAt": "2026-12-27T13:16:48.472Z"
+      "updatedAt": "2026-12-27T14:56:05.692Z"
     },
     {
       "course": "Sample",
@@ -16,7 +16,7 @@
       "quizSlug": "mixed-quiz",
       "file": "quiz-banks/Sample/Mixed Quiz.html",
       "questionCount": 1,
-      "updatedAt": "2026-12-27T13:16:48.818Z"
+      "updatedAt": "2026-12-27T14:56:06.504Z"
     },
     {
       "course": "Sample",
@@ -25,7 +25,7 @@
       "quizSlug": "sample-quiz",
       "file": "quiz-banks/Sample/Sample Quiz.html",
       "questionCount": 6,
-      "updatedAt": "2026-12-27T13:16:49.140Z"
+      "updatedAt": "2026-12-27T14:56:07.142Z"
     },
     {
       "course": "cceop-computer-essentials-office-productivity",
@@ -34,7 +34,7 @@
       "quizSlug": "module-1-digital-literacy",
       "file": "quiz-banks/cceop-computer-essentials-office-productivity/module-1-digital-literacy.html",
       "questionCount": 50,
-      "updatedAt": "2026-12-27T13:16:49.861Z"
+      "updatedAt": "2026-12-27T14:56:08.619Z"
     }
   ]
 }
