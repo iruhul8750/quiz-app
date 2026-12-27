@@ -850,10 +850,34 @@ function adjustScore(team, delta) {
   saveState(); showToast(`${TEAM_NAMES[team]}: ${formatScore(appState.scores[team])} (manual ${delta > 0 ? '+' : ''}${delta}).`);
 }
 
+function showConfirm(message) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById('confirmModal');
+    const msg = document.getElementById('confirmMessage');
+    const ok = document.getElementById('confirmOk');
+    const cancel = document.getElementById('confirmCancel');
+    if (!overlay) { resolve(window.confirm(message)); return; }
+    if (msg) msg.textContent = message;
+    overlay.hidden = false;
+    const cleanup = (result) => {
+      overlay.hidden = true;
+      ok.removeEventListener('click', onOk);
+      cancel.removeEventListener('click', onCancel);
+      resolve(result);
+    };
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    ok.addEventListener('click', onOk);
+    cancel.addEventListener('click', onCancel);
+  });
+}
+
 function endQuizEarly() {
   if (!appState || appState.phase !== 'quiz') return;
-  if (!window.confirm('End the quiz now and show the leaderboard? Unanswered questions will not be scored.')) return;
-  appState.endedEarly = true; finishQuiz();
+  showConfirm('End the quiz now and show the leaderboard? Unanswered questions will not be scored.').then((ok) => {
+    if (!ok) return;
+    appState.endedEarly = true; finishQuiz();
+  });
 }
 
 // ---- Results / CSV ----
