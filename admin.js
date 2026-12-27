@@ -106,7 +106,37 @@ async function findQuizInManifest(manifest, courseSlug, quizSlug) {
   return manifest.quizzes.find((q) => q.courseSlug === courseSlug && q.quizSlug === quizSlug);
 }
 
-// ---- PDF extraction (pdf.js) ----
+async function rebuildManifest() {
+  const manifest = { quizzes: [] };
+  const dirs = await listDirectory(config.quizzesDir);
+  for (const dir of dirs) {
+    if (dir.type !== 'dir') continue;
+    const courseSlug = slugify(dir.name);
+    const courseName = dir.name; // fallback
+    const files = await listDirectory(`${config.quizzesDir}/${dir.name}`);
+    for (const f of files) {
+      if (!f.name.toLowerCase().endsWith('.html')) continue;
+      const quizNameFromFile = f.name.replace(/\.html$/i, '');
+      const quizSlug = slugify(quizNameFromFile);
+      let questionCount = 0;
+      let courseNameResolved = courseName;
+      let quizNameResolved = quizNameFromFile;
+      try {
+        const { content } = await getFileContent(`${config.quizzesDir}/${dir.name}/${f.name}`);
+        const doc = new DOMParser().parseFromString(content, 'text/html');
+        const metaCourse = doc.querySelector('meta[name="quiz-course"]');
+        const metaQuiz = doc.querySelector('meta[name="quiz-name"]');
+        if (metaCourse && metaCourse.getAttribute('content')) courseNameResolved = metaCourse.getAttribute('content');
+        if (metaQuiz && metaQuiz.getAttribute('content')) quizNameResolved = metaQuiz.getAttribute('content');
+        const r = window.QuizEngine.parseQuestionsFromDocument(doc, 'html', []);
+        questionCount = (r.questions || []).length;
+      } catch (error) {}
+      manifest.quizzes.push({ course: courseNameResolved, courseSlug, quiz: quizNameResolved, quizSlug, file: `${config.quizzesDir}/${dir.name}/${f.name}`, questionCount, updatedAt: new Date().toISOString() });
+    }
+  }
+  await saveManifest(manifest);
+  return manifest;
+}
 let pdfjsLib = null;
 async function ensurePdfJs() {
   if (pdfjsLib) return pdfjsLib;
@@ -188,12 +218,12 @@ function escapeHtml(value) {
 }
 
 // ---- Build structured bank HTML from questions ----
-function buildBankHtml(questions, fileName, sourceName) {
+function buildBankHtml(questions, fileName, sourceName, course, quiz) {
   const now = new Date().toISOString();
   const lines = [
     '<!DOCTYPE html>',
     '<html lang="en">',
-    '<head><meta charset="UTF-8"><title>' + escapeHtml(fileName) + '</title></head>',
+    '<head><meta charset="UTF-8"><title>' + escapeHtml(fileName) + '</title>' + (course ? `<meta name="quiz-course" content="${escapeHtml(course)}">` : '') + (quiz ? `<meta name="quiz-name" content="${escapeHtml(quiz)}">` : '') + '</head>',
     '<body>',
     `<!-- Quiz bank: ${escapeHtml(fileName)} | Source: ${escapeHtml(sourceName)} | Generated: ${now} -->`
   ];
@@ -218,7 +248,7 @@ function cacheAdminDom() {
   const ids = [
     'configStatus',
     'courseInput', 'quizInput', 'tokenInput', 'fileInput', 'uploadBtn', 'uploadStatus',
-    'quizList', 'refreshList', 'manifestStatus'
+    'quizList', 'refreshList', 'rebuildManifest', 'manifestStatus'
   ];
   ids.forEach((id) => { adminDom[id] = document.getElementById(id); }
   );
@@ -293,7 +323,7 @@ async function handleUpload() {
     }
     const courseSlug = slugify(course);
     const quizSlug = slugify(quiz);
-    const bankHtml = buildBankHtml(result.questions, file.name, file.name);
+    const bankHtml = buildBankHtml(result.questions, file.name, file.name, course, quiz);
     const filePath = `${config.quizzesDir}/${courseSlug}/${quizSlug}.html`;
     const message = `feat: add quiz bank ${course}/${quiz}`;
     await createOrUpdateFile(filePath, bankHtml, message, config.branch);
@@ -303,6 +333,15 @@ async function handleUpload() {
     if (existing) Object.assign(existing, entry);
     else manifest.quizzes.push(entry);
     await saveManifest(manifest);
+    // Verify the manifest was actually updated; retry once if not.
+    let verify = await loadManifest();
+    if (!findQuizInManifest(verify, courseSlug, quizSlug)) {
+      await saveManifest(manifest);
+      verify = await loadManifest();
+      if (!findQuizInManifest(verify, courseSlug, quizSlug)) {
+        throw new Error('Manifest did not update. Please try "Rebuild manifest" below.');
+      }
+    }
     setUploadStatus(`Published "${course} / ${quiz}" with ${result.questions.length} questions.`, false);
     adminDom.fileInput.value = '';
     await refreshQuizList();
@@ -332,6 +371,16 @@ function initAdmin() {
   }
   if (adminDom.uploadBtn) adminDom.uploadBtn.addEventListener('click', handleUpload);
   if (adminDom.refreshList) adminDom.refreshList.addEventListener('click', refreshQuizList);
+  if (adminDom.rebuildManifest) adminDom.rebuildManifest.addEventListener('click', async () => {
+    try {
+      setUploadStatus('Rebuilding manifest from files…', false);
+      const manifest = await rebuildManifest();
+      setUploadStatus(`Manifest rebuilt: ${manifest.quizzes.length} quizzes.`, false);
+      await refreshQuizList();
+    } catch (error) {
+      setUploadStatus(error.message || 'Rebuild failed.', true);
+    }
+  });
   refreshQuizList();
   if (typeof showScreen === 'function') showScreen('admin');
 }
