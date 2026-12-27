@@ -60,10 +60,12 @@
               </div>
               <div class="upload-form">
                 <div class="field-row">
-                  <div class="field">
-                    <label for="courseInput">Course</label>
-                    <input id="courseInput" type="text" placeholder="e.g. Computer Science">
-                  </div>
+                   <div class="field">
+                     <label for="courseInput">Course</label>
+                     <input id="courseInput" type="text" list="courseList" placeholder="e.g. Computer Science">
+                     <datalist id="courseList"></datalist>
+                     <span class="muted small">Select an existing course or type a new one.</span>
+                   </div>
                   <div class="field">
                     <label for="quizInput">Quiz name</label>
                     <input id="quizInput" type="text" placeholder="e.g. Midterm 2026">

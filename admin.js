@@ -194,13 +194,26 @@ let pdfjsLib = null;
 async function ensurePdfJs() {
   if (pdfjsLib) return pdfjsLib;
   if (!window.pdfjsLib) {
-    await new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.js';
-      script.onload = resolve;
-      script.onerror = () => reject(new Error('Could not load pdf.js from CDN.'));
-      document.head.appendChild(script);
-    });
+    const sources = [
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.js',
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.js'
+    ];
+    let loaded = false;
+    for (const src of sources) {
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = src;
+          script.crossOrigin = 'anonymous';
+          script.onload = resolve;
+          script.onerror = () => reject(new Error('load failed'));
+          document.head.appendChild(script);
+        });
+        loaded = true;
+        break;
+      } catch (e) { /* try next */ }
+    }
+    if (!loaded) throw new Error('Could not load pdf.js from CDN.');
   }
   pdfjsLib = window.pdfjsLib;
   if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
@@ -348,11 +361,20 @@ function renderQuizList(manifest) {
   adminDom.quizList.append(fragment);
 }
 
+function populateCourseList(manifest) {
+  const dl = document.getElementById('courseList');
+  if (!dl || !manifest) return;
+  const courses = [...new Set((manifest.quizzes || []).map((q) => q.course).filter(Boolean))];
+  dl.replaceChildren();
+  courses.forEach((c) => { const opt = document.createElement('option'); opt.value = c; dl.appendChild(opt); });
+}
+
 async function refreshQuizList() {
   try {
     const manifest = await loadDisplayManifest();
-    renderQuizList(manifest);
-    renderBankFiles(manifest);
+     renderQuizList(manifest);
+     renderBankFiles(manifest);
+     populateCourseList(manifest);
     if (adminDom.manifestStatus) { adminDom.manifestStatus.textContent = `Manifest loaded: ${manifest.quizzes.length} quizzes.`; adminDom.manifestStatus.hidden = false; }
   } catch (error) {
     if (adminDom.manifestStatus) { adminDom.manifestStatus.textContent = `Could not load manifest: ${error.message}`; adminDom.manifestStatus.hidden = false; adminDom.manifestStatus.className = 'alert error'; }
