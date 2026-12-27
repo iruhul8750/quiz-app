@@ -1,0 +1,329 @@
+/* ==========================================================================
+   Quiz Arena — admin.js
+   Admin upload page: converts PDF / DOCX / HTML question banks, publishes
+   them to a GitHub repository via the REST API (PAT), and maintains a quiz
+   manifest for the public page.
+   ========================================================================== */
+'use strict';
+
+// ---- GitHub config (stored in localStorage) ----
+const STORAGE_CONFIG = 'quizArena.admin.config.v1';
+let config = { owner: '', repo: '', branch: 'main', token: '', manifestPath: 'quizzes/manifest.json', quizzesDir: 'quizzes' };
+
+function loadConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_CONFIG);
+    if (raw) config = { ...config, ...JSON.parse(raw) };
+  } catch (error) {}
+  return config;
+}
+function saveConfig() {
+  try { localStorage.setItem(STORAGE_CONFIG, JSON.stringify(config)); } catch (error) {}
+}
+
+function slugify(text) {
+  return String(text || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80) || 'quiz';
+}
+
+// ---- GitHub REST API ----
+function apiUrl(path) {
+  return `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}${path}`;
+}
+
+async function ghRequest(path, { method = 'GET', body, token } = {}) {
+  if (!config.owner || !config.repo) throw new Error('GitHub owner/repo not configured.');
+  if (!token) token = config.token;
+  if (!token) throw new Error('GitHub personal access token not configured.');
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'Content-Type': 'application/json'
+  };
+  const init = { method, headers };
+  if (body !== undefined) init.body = JSON.stringify(body);
+  const response = await fetch(apiUrl(path), init);
+  if (!response.ok) {
+    let detail = '';
+    try { detail = (await response.json()).message || response.statusText; } catch (error) { detail = response.statusText; }
+    throw new Error(`GitHub API ${method} ${path} failed (${response.status}): ${detail}`);
+  }
+  if (response.status === 204 || response.status === 202) return null;
+  return response.json();
+}
+
+async function getFileContent(path) {
+  const data = await ghRequest(`/contents/${encodeURIComponent(path)}`);
+  if (Array.isArray(data)) throw new Error(`Path is a directory, not a file: ${path}`);
+  if (!data.content) throw new Error(`No content returned for ${path}`);
+  const encoding = data.encoding === 'base64' ? 'base64' : 'utf-8';
+  const raw = encoding === 'base64' ? atob(data.content) : data.content;
+  return { content: raw, sha: data.sha, path: data.path };
+}
+
+async function listDirectory(path = '') {
+  return ghRequest(`/contents/${encodeURIComponent(path)}`);
+}
+
+async function createOrUpdateFile(path, contentString, message, branch) {
+  let existing = null;
+  try { existing = await getFileContent(path); } catch (error) { existing = null; }
+  const body = {
+    message,
+    content: btoa(unescape(encodeURIComponent(contentString))),
+    branch: branch || config.branch
+  };
+  if (existing && existing.sha) body.sha = existing.sha;
+  return ghRequest(`/contents/${encodeURIComponent(path)}`, { method: 'PUT', body });
+}
+
+async function loadManifest() {
+  try {
+    const { content } = await getFileContent(config.manifestPath);
+    return JSON.parse(content);
+  } catch (error) {
+    return { quizzes: [] };
+  }
+}
+
+async function saveManifest(manifest) {
+  const message = `chore: update quiz manifest (${new Date().toISOString()})`;
+  await createOrUpdateFile(config.manifestPath, JSON.stringify(manifest, null, 2), message, config.branch);
+}
+
+async function findQuizInManifest(manifest, courseSlug, quizSlug) {
+  return manifest.quizzes.find((q) => q.courseSlug === courseSlug && q.quizSlug === quizSlug);
+}
+
+// ---- PDF extraction (pdf.js) ----
+let pdfjsLib = null;
+async function ensurePdfJs() {
+  if (pdfjsLib) return pdfjsLib;
+  if (!window.pdfjsLib) {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.js';
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Could not load pdf.js from CDN.'));
+      document.head.appendChild(script);
+    });
+  }
+  pdfjsLib = window.pdfjsLib;
+  if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.min.js';
+  }
+  return pdfjsLib;
+}
+
+async function extractPdfText(file) {
+  const pdfjs = await ensurePdfJs();
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
+  const parts = [];
+  for (let i = 1; i <= pdf.numPages; i += 1) {
+    const page = await pdf.getPage(i);
+    const textContent = await page.getTextContent();
+    const pageText = textContent.items.map((item) => item.str).join(' ');
+    parts.push(pageText);
+  }
+  return parts.join('\n');
+}
+
+async function convertFileToQuestions(file) {
+  const extension = getFileExtension(file.name);
+  if (extension === 'pdf') {
+    const text = await extractPdfText(file);
+    return parseFlatText(text, file.name);
+  }
+  if (extension === 'docx') {
+    const mammoth = await ensureMammoth();
+    let result;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      result = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+      if (result.value && result.value.trim().length > 100) break;
+    }
+    if (!result.value || !result.value.trim()) throw new Error('The DOCX file contains no readable content.');
+    const doc = new DOMParser().parseFromString(result.value, 'text/html');
+    return parseQuestionsFromDocument(doc, 'docx', (result.messages || []).filter(Boolean).map((m) => m.message));
+  }
+  if (extension === 'html' || extension === 'htm') {
+    const text = await file.text();
+    if (!text.trim()) throw new Error('That file is empty.');
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    return parseQuestionsFromDocument(doc, 'html', []);
+  }
+  throw new Error(`Unsupported file type: .${extension}. Use PDF, DOCX, or HTML.`);
+}
+
+function getFileExtension(fileName) {
+  const parts = String(fileName || '').toLowerCase().split('.');
+  return parts.length > 1 ? parts.pop() : '';
+}
+
+// Parse plain text (from PDF) as flat numbered questions.
+function parseFlatText(text, sourceName) {
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = `<pre>${escapeHtml(text)}</pre>`;
+  const doc = new DOMParser().parseFromString(wrapper.outerHTML, 'text/html');
+  return parseQuestionsFromDocument(doc, 'html', []);
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ---- Build structured bank HTML from questions ----
+function buildBankHtml(questions, fileName, sourceName) {
+  const now = new Date().toISOString();
+  const lines = [
+    '<!DOCTYPE html>',
+    '<html lang="en">',
+    '<head><meta charset="UTF-8"><title>' + escapeHtml(fileName) + '</title></head>',
+    '<body>',
+    `<!-- Quiz bank: ${escapeHtml(fileName)} | Source: ${escapeHtml(sourceName)} | Generated: ${now} -->`
+  ];
+  questions.forEach((question, index) => {
+    const id = question.id || `q${index + 1}`;
+    lines.push(`<div class="question" data-answer="${question.answerIndex + 1}" id="${escapeHtml(id)}">`);
+    lines.push(`  <p class="question-text">${escapeHtml(question.text)}</p>`);
+    lines.push('  <ul class="options">');
+    question.options.forEach((option) => {
+      lines.push(`    <li class="option">${escapeHtml(option)}</li>`);
+    });
+    lines.push('  </ul>');
+    lines.push('</div>');
+  });
+  lines.push('</body></html>');
+  return lines.join('\n');
+}
+
+// ---- DOM wiring ----
+const adminDom = {};
+function cacheAdminDom() {
+  const ids = [
+    'configOwner', 'configRepo', 'configBranch', 'configToken', 'configSave',
+    'configStatus', 'configSection',
+    'courseInput', 'quizInput', 'fileInput', 'uploadBtn', 'uploadStatus',
+    'quizList', 'refreshList', 'manifestStatus'
+  ];
+  ids.forEach((id) => { adminDom[id] = document.getElementById(id); }
+  );
+}
+
+function setUploadStatus(message, isError = false) {
+  if (!adminDom.uploadStatus) return;
+  adminDom.uploadStatus.textContent = message;
+  adminDom.uploadStatus.hidden = false;
+  adminDom.uploadStatus.className = isError ? 'alert error' : 'alert success';
+}
+
+function setConfigStatus(message, isError = false) {
+  if (!adminDom.configStatus) return;
+  adminDom.configStatus.textContent = message;
+  adminDom.configStatus.hidden = false;
+  adminDom.configStatus.className = isError ? 'alert error' : 'alert success';
+}
+
+function renderQuizList(manifest) {
+  if (!adminDom.quizList) return;
+  adminDom.quizList.replaceChildren();
+  const byCourse = new Map();
+  (manifest.quizzes || []).forEach((q) => {
+    if (!byCourse.has(q.course)) byCourse.set(q.course, []);
+    byCourse.get(q.course).push(q);
+  });
+  if (byCourse.size === 0) {
+    adminDom.quizList.textContent = 'No quizzes published yet.';
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  byCourse.forEach((quizzes, course) => {
+    const h = document.createElement('h3'); h.textContent = course; fragment.append(h);
+    const ul = document.createElement('ul'); ul.className = 'quiz-list';
+    quizzes.forEach((q) => {
+      const li = document.createElement('li');
+      li.textContent = `${q.quiz} (${q.questionCount || 0} questions) · ${q.file}`;
+      fragment.append(li);
+    });
+    fragment.append(ul);
+  });
+  adminDom.quizList.append(fragment);
+}
+
+async function refreshQuizList() {
+  try {
+    const manifest = await loadManifest();
+    renderQuizList(manifest);
+    if (adminDom.manifestStatus) { adminDom.manifestStatus.textContent = `Manifest loaded: ${manifest.quizzes.length} quizzes.`; adminDom.manifestStatus.hidden = false; }
+  } catch (error) {
+    if (adminDom.manifestStatus) { adminDom.manifestStatus.textContent = `Could not load manifest: ${error.message}`; adminDom.manifestStatus.hidden = false; adminDom.manifestStatus.className = 'alert error'; }
+  }
+}
+
+async function handleUpload() {
+  const file = adminDom.fileInput && adminDom.fileInput.files && adminDom.fileInput.files[0];
+  const course = (adminDom.courseInput && adminDom.courseInput.value.trim()) || '';
+  const quiz = (adminDom.quizInput && adminDom.quizInput.value.trim()) || '';
+  if (!file) { setUploadStatus('Please choose a file.', true); return; }
+  if (!course || !quiz) { setUploadStatus('Please enter both course and quiz name.', true); return; }
+  try {
+    setUploadStatus('Parsing question file…', false);
+    adminDom.uploadBtn.disabled = true;
+    const result = await convertFileToQuestions(file);
+    if (!result.questions || result.questions.length === 0) {
+      throw new Error(result.warnings && result.warnings[0] ? result.warnings[0] : 'No valid questions found.');
+    }
+    const courseSlug = slugify(course);
+    const quizSlug = slugify(quiz);
+    const bankHtml = buildBankHtml(result.questions, file.name, file.name);
+    const filePath = `${config.quizzesDir}/${courseSlug}/${quizSlug}.html`;
+    const message = `feat: add quiz bank ${course}/${quiz}`;
+    await createOrUpdateFile(filePath, bankHtml, message, config.branch);
+    const manifest = await loadManifest();
+    const existing = findQuizInManifest(manifest, courseSlug, quizSlug);
+    const entry = { course, courseSlug, quiz, quizSlug, file: filePath, questionCount: result.questions.length, updatedAt: new Date().toISOString() };
+    if (existing) Object.assign(existing, entry);
+    else manifest.quizzes.push(entry);
+    await saveManifest(manifest);
+    setUploadStatus(`Published "${course} / ${quiz}" with ${result.questions.length} questions.`, false);
+    adminDom.fileInput.value = '';
+    await refreshQuizList();
+  } catch (error) {
+    setUploadStatus(error.message || 'Upload failed.', true);
+  } finally {
+    adminDom.uploadBtn.disabled = false;
+  }
+}
+
+function initAdmin() {
+  cacheAdminDom();
+  loadConfig();
+  if (adminDom.configOwner) adminDom.configOwner.value = config.owner;
+  if (adminDom.configRepo) adminDom.configRepo.value = config.repo;
+  if (adminDom.configBranch) adminDom.configBranch.value = config.branch;
+  if (adminDom.configToken) adminDom.configToken.value = config.token;
+  const bind = (el, key) => { if (el) el.addEventListener('input', () => { config[key] = el.value.trim(); saveConfig(); }); };
+  bind(adminDom.configOwner, 'owner'); bind(adminDom.configRepo, 'repo'); bind(adminDom.configBranch, 'branch'); bind(adminDom.configToken, 'token');
+  if (adminDom.configSave) adminDom.configSave.addEventListener('click', () => { saveConfig(); setConfigStatus('Configuration saved.'); setTimeout(() => { adminDom.configStatus.hidden = true; }, 2000); });
+  if (adminDom.uploadBtn) adminDom.uploadBtn.addEventListener('click', handleUpload);
+  if (adminDom.refreshList) adminDom.refreshList.addEventListener('click', refreshQuizList);
+  refreshQuizList();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAdmin);
+} else {
+  initAdmin();
+}
+
+// Share parsing helpers with other scripts by attaching to window.
+window.AdminQuiz = { parseFlatText, buildBankHtml, escapeHtml, slugify };

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" href="data:,">
+  <title>Quiz Arena — Team MCQ Quiz</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-bg" aria-hidden="true"></div>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">QA</div>
+        <div class="brand-text">
+          <h1>Quiz Arena</h1>
+          <p>Team MCQ quiz presenter</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="saveStatus" class="save-status" role="status" aria-live="polite"></span>
+        <button id="soundToggle" class="btn ghost small toggle-sound" type="button" aria-pressed="true">Sound: On</button>
+        <a href="admin.html" class="btn ghost small">Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ QUIZ SELECTOR (public) ============ -->
+    <section id="screen-selector" class="screen" aria-labelledby="selectorTitle">
+      <div class="wrap">
+        <div class="hero">
+          <p class="eyebrow">Public quiz</p>
+          <h2 id="selectorTitle">Choose a quiz</h2>
+          <p class="hero-text">Select a course and a quiz, then start. Teams A, B, and C take turns answering.</p>
+        </div>
+
+        <div class="setup-grid">
+          <section class="card selector-card" aria-labelledby="selectorHeading">
+            <div class="card-heading">
+              <span class="step-number" aria-hidden="true">1</span>
+              <div>
+                <h3 id="selectorHeading">Pick your quiz</h3>
+                <p class="muted">Courses and quizzes are published from the admin console.</p>
+              </div>
+            </div>
+
+            <div class="config-grid">
+              <div class="field">
+                <label>Course</label>
+                <select id="courseSelect"></select>
+              </div>
+              <div class="field">
+                <label>Quiz</label>
+                <select id="quizSelect"></select>
+              </div>
+            </div>
+
+            <div class="field field-full">
+              <label>GitHub repo (owner/repo)</label>
+              <input id="repoHint" type="text" readonly placeholder="Loads from admin configuration">
+              <span class="muted small">Must match the repo used by the admin console.</span>
+            </div>
+
+            <div class="start-row">
+              <button id="startQuiz" class="btn primary" type="button" disabled>Start Quiz</button>
+              <button id="refreshQuizList" class="btn ghost small" type="button">Refresh list</button>
+            </div>
+            <div id="selectorStatus" class="alert" hidden></div>
+          </section>
+
+          <aside class="card settings-card" aria-labelledby="settingsHeading">
+            <div class="card-heading">
+              <span class="step-number" aria-hidden="true">2</span>
+              <div>
+                <h3 id="settingsHeading">Host settings</h3>
+                <p class="muted">These apply to the current game and are remembered.</p>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <strong>Sound effects</strong>
+                <p class="muted small">Ticking in the final five seconds, a buzzer at zero, and answer cues.</p>
+              </div>
+              <label class="toggle" aria-label="Toggle sound effects">
+                <input id="soundToggleSetup" type="checkbox" checked>
+                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <strong>Keep remaining time on pass</strong>
+                <p class="muted small">When off, every pass gets a fresh 30 seconds. When on, the receiver keeps whatever time is left.</p>
+              </div>
+              <label class="toggle" aria-label="Toggle keeping remaining time on pass">
+                <input id="keepTimeToggleSetup" type="checkbox">
+                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+
+            <div class="settings-note">
+              <strong>How turns work</strong>
+              <p>Question 1 starts with Team A, question 2 with Team B, question 3 with Team C, then repeats. A pass moves the exact same question to the next team. After all three teams pass, the answer is revealed and nobody scores.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LIVE QUIZ SCREEN ============ -->
+    <section id="screen-quiz" class="screen" aria-labelledby="questionText" hidden>
+      <div class="wrap">
+        <div class="quiz-topbar">
+          <div class="quiz-file">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="quizFileName">quiz.html</span>
+            <span class="sep">·</span>
+            <span id="quizMetaShort">40 questions</span>
+          </div>
+          <div class="quiz-top-actions">
+            <span id="saveStatusQuiz" class="save-status" role="status" aria-live="polite"></span>
+            <button id="quitQuiz" class="btn ghost small" type="button">End quiz</button>
+          </div>
+        </div>
+
+        <div class="quiz-statusbar">
+          <div class="counter-block">
+            <div class="counter-label">
+              Question <strong id="questionCounter">1</strong> of <span id="questionTotal">40</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quizProgress">
+              <div id="quizProgressBar" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div id="timerBox" class="timer-box">
+            <div class="timer-top">
+              <span>Time left</span>
+              <span id="timerMode">Answer</span>
+            </div>
+            <div id="timerText" class="timer-text" role="timer" aria-live="off">30</div>
+            <div class="timer-track large"><div id="timerBar" class="timer-fill"></div></div>
+            <div id="timerHint" class="timer-hint">30 seconds to answer</div>
+          </div>
+        </div>
+
+        <div id="timeUpBanner" class="time-up-banner" role="alert" hidden></div>
+
+        <div class="quiz-layout">
+          <section class="question-stage card" aria-label="Current question">
+            <div class="stage-meta">
+              <span id="activeTeamBadge" class="team-badge team-a">Team A's turn</span>
+              <span id="passChain" class="pass-chain">Original: Team A</span>
+            </div>
+
+            <h2 id="questionText">Question text</h2>
+            <div id="optionsList" class="options" role="group" aria-label="Answer options"></div>
+
+            <div id="feedback" class="feedback" aria-live="polite"></div>
+
+            <div class="stage-footer">
+              <div id="hostPrompt" class="host-prompt" hidden>
+                <strong>Host decision:</strong> <span id="hostPromptText">Pass to the next team or reveal the answer.</span>
+              </div>
+              <div class="stage-actions">
+                <button id="passButton" class="btn pass-btn" type="button">Pass to next team</button>
+                <button id="revealButton" class="btn ghost" type="button">Reveal answer</button>
+                <button id="nextQuestion" class="btn primary" type="button" hidden>Next Question</button>
+              </div>
+            </div>
+          </section>
+
+          <aside class="quiz-side" aria-label="Scoreboard and host controls">
+            <div class="card scoreboard">
+              <div class="scoreboard-head">
+                <h3>Live scoreboard</h3>
+                <span class="live-dot">Live</span>
+              </div>
+              <div id="teamCards" class="team-cards"></div>
+            </div>
+
+            <div class="card host-card">
+              <h3>Pass rules</h3>
+              <p class="muted small">The same question moves to the next team without changing its options. Passes do not award points.</p>
+              <label class="switch-row" for="keepTimeToggleQuiz">
+                <input id="keepTimeToggleQuiz" type="checkbox">
+                <span>Keep remaining time on pass</span>
+              </label>
+              <p id="passModeHint" class="hint small">A pass starts a fresh 30 seconds for the next team.</p>
+            </div>
+
+            <div class="card host-card">
+              <h3>Host adjustments</h3>
+              <p class="muted small">Use the +1 / −1 buttons on each team card to adjust a score during the quiz.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RESULTS SCREEN ============ -->
+    <section id="screen-results" class="screen" aria-labelledby="resultsTitle" hidden>
+      <div class="wrap">
+        <div class="results-hero">
+          <p class="eyebrow">Quiz complete</p>
+          <h2 id="resultsTitle">Winner: Team A</h2>
+          <p id="resultsSubtitle" class="hero-text"></p>
+          <div class="results-actions">
+            <button id="playAgain" class="btn primary" type="button">Play again</button>
+            <button id="downloadCsv" class="btn" type="button">Download CSV</button>
+            <button id="newUpload" class="btn ghost" type="button">Choose another quiz</button>
+          </div>
+        </div>
+
+        <div id="resultsWarning" class="alert warning banner" role="status" hidden></div>
+
+        <div class="podium-wrap">
+          <div id="podiumCards" class="podium" aria-label="Winner podium"></div>
+        </div>
+
+        <div class="results-grid">
+          <section class="card leaderboard-card" aria-labelledby="leaderboardHeading">
+            <div class="card-heading-row">
+              <h3 id="leaderboardHeading">Final leaderboard</h3>
+              <span class="pill" id="leaderboardPill">3 teams</span>
+            </div>
+            <div class="table-scroll">
+              <table class="leaderboard">
+                <thead>
+                  <tr>
+                    <th scope="col">Rank</th>
+                    <th scope="col">Team</th>
+                    <th scope="col">Score</th>
+                    <th scope="col">Correct</th>
+                    <th scope="col">Wrong</th>
+                    <th scope="col">Passes</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboardBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card stats-card" aria-labelledby="statsHeading">
+            <div class="card-heading-row">
+              <h3 id="statsHeading">Team stats</h3>
+              <span class="pill">Manual +1 / −1 included in score</span>
+            </div>
+            <div class="table-scroll">
+              <table class="stats-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Team</th>
+                    <th scope="col">Score</th>
+                    <th scope="col">Manual</th>
+                    <th scope="col">Passes</th>
+                  </tr>
+                </thead>
+                <tbody id="statsBody"></tbody>
+              </table>
+            </div>
+            <p class="muted small log-note">A correct answer is +2, a wrong answer is −1, and a pass is 0. Negative team totals are allowed.</p>
+          </section>
+        </div>
+
+        <details class="card log-card">
+          <summary>Answer log</summary>
+          <p class="muted small">Every asked question in the order it was played.</p>
+          <div class="table-scroll log-scroll">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Question</th>
+                  <th scope="col">Correct answer</th>
+                  <th scope="col">Team</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Points</th>
+                </tr>
+              </thead>
+              <tbody id="answerLogBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="quiz.js"></script>
+  <script>
+  /* ==========================================================================
+     Public selector: lists quizzes from the GitHub manifest and starts one.
+     ========================================================================== */
+  (function () {
+    const STORAGE_CONFIG = 'quizArena.admin.config.v1';
+    let config = { owner: '', repo: '', branch: 'main' };
+    try {
+      const raw = localStorage.getItem(STORAGE_CONFIG);
+      if (raw) config = { ...config, ...JSON.parse(raw) };
+    } catch (error) {}
+
+    const courseSelect = document.getElementById('courseSelect');
+    const quizSelect = document.getElementById('quizSelect');
+    const startQuiz = document.getElementById('startQuiz');
+    const refreshQuizList = document.getElementById('refreshQuizList');
+    const selectorStatus = document.getElementById('selectorStatus');
+    const repoHint = document.getElementById('repoHint');
+
+    let quizzesByCourse = new Map();
+    let selectedQuiz = null;
+
+    function status(message, isError = false) {
+      if (!selectorStatus) return;
+      selectorStatus.textContent = message;
+      selectorStatus.hidden = false;
+      selectorStatus.className = isError ? 'alert error' : 'alert success';
+    }
+    function clearStatus() { if (selectorStatus) selectorStatus.hidden = true; }
+
+    function updateRepoHint() {
+      if (!repoHint) return;
+      repoHint.value = config.owner && config.repo ? `${config.owner}/${config.repo}` : 'Not configured (open Admin)';
+    }
+
+    async function fetchJson(url) {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Fetch failed (${response.status}) for ${url}`);
+      return response.json();
+    }
+
+    async function loadQuizList() {
+      clearStatus();
+      if (!config.owner || !config.repo) {
+        status('GitHub repo not configured. Open Admin and save owner/repo first.', true);
+        startQuiz.disabled = true;
+        return;
+      }
+      updateRepoHint();
+      const manifestUrl = `https://raw.githubusercontent.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${encodeURIComponent(config.branch)}/quizzes/manifest.json`;
+      let manifest;
+      try {
+        manifest = await fetchJson(manifestUrl);
+      } catch (error) {
+        status(`Could not load quiz list: ${error.message}`, true);
+        startQuiz.disabled = true;
+        return;
+      }
+      quizzesByCourse = new Map();
+      (manifest.quizzes || []).forEach((q) => {
+        if (!quizzesByCourse.has(q.course)) quizzesByCourse.set(q.course, []);
+        quizzesByCourse.get(q.course).push(q);
+      });
+      renderCourseSelect();
+      if (quizzesByCourse.size === 0) {
+        status('No quizzes published yet. Create one in Admin.', false);
+        startQuiz.disabled = true;
+      }
+    }
+
+    function renderCourseSelect() {
+      if (!courseSelect) return;
+      courseSelect.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = ''; placeholder.textContent = '— Select a course —'; placeholder.disabled = true; placeholder.selected = true;
+      courseSelect.append(placeholder);
+      quizzesByCourse.forEach((quizzes, course) => {
+        const option = document.createElement('option');
+        option.value = course; option.textContent = course;
+        courseSelect.append(option);
+      });
+      quizSelect.disabled = true;
+      quizSelect.replaceChildren();
+      startQuiz.disabled = true;
+      selectedQuiz = null;
+    }
+
+    function renderQuizSelect(course) {
+      if (!quizSelect) return;
+      quizSelect.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = ''; placeholder.textContent = '— Select a quiz —'; placeholder.disabled = true; placeholder.selected = true;
+      quizSelect.append(placeholder);
+      const quizzes = quizzesByCourse.get(course) || [];
+      quizzes.forEach((q) => {
+        const option = document.createElement('option');
+        option.value = q.file;
+        option.textContent = `${q.quiz} (${q.questionCount || 0} questions)`;
+        option.dataset.courseSlug = q.courseSlug;
+        option.dataset.quizSlug = q.quizSlug;
+        quizSelect.append(option);
+      });
+      quizSelect.disabled = quizzes.length === 0;
+      startQuiz.disabled = true;
+      selectedQuiz = null;
+    }
+
+    async function startSelectedQuiz() {
+      if (!selectedQuiz) return;
+      startQuiz.disabled = true;
+      startQuiz.textContent = 'Loading…';
+      clearStatus();
+      const bankUrl = `https://raw.githubusercontent.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${encodeURIComponent(config.branch)}/${encodeURIComponent(selectedQuiz.file)}`;
+      try {
+        const response = await fetch(bankUrl, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Could not load question bank (${response.status}).`);
+        const html = await response.text();
+        const parsed = QuizEngine.parseHtmlString(html, 'html');
+        if (!parsed.questions || parsed.questions.length === 0) {
+          throw new Error(parsed.warnings && parsed.warnings[0] ? parsed.warnings[0] : 'No valid questions in bank.');
+        }
+        QuizEngine.start({ questions: parsed.questions, fileName: selectedQuiz.file.split('/').pop() });
+        if (parsed.warnings && parsed.warnings.length) {
+          QuizEngine.setSoundEnabled(QuizEngine.getSettings().sound);
+          setTimeout(() => status(`${parsed.warnings.length} formatting warning(s); quiz started.`, false), 800);
+        }
+      } catch (error) {
+        status(error.message || 'Failed to start quiz.', true);
+        startQuiz.disabled = false;
+        startQuiz.textContent = 'Start Quiz';
+      }
+    }
+
+    if (courseSelect) courseSelect.addEventListener('change', (event) => {
+      const course = event.target.value;
+      if (!course) { renderQuizSelect(null); return; }
+      renderQuizSelect(course);
+    });
+    if (quizSelect) quizSelect.addEventListener('change', (event) => {
+      const option = quizSelect.options[quizSelect.selectedIndex];
+      selectedQuiz = option.value ? { file: option.value, courseSlug: option.dataset.courseSlug, quizSlug: option.dataset.quizSlug } : null;
+      startQuiz.disabled = !selectedQuiz;
+    });
+    if (startQuiz) startQuiz.addEventListener('click', startSelectedQuiz);
+    if (refreshQuizList) refreshQuizList.addEventListener('click', loadQuizList);
+
+    updateRepoHint();
+    loadQuizList();
+
+    if (document.getElementById('newUpload')) {
+      document.getElementById('newUpload').addEventListener('click', () => {
+        showScreen('selector');
+        if (courseSelect) { courseSelect.selectedIndex = 0; }
+        if (quizSelect) { quizSelect.disabled = true; quizSelect.replaceChildren(); }
+        if (startQuiz) { startQuiz.disabled = true; }
+        clearStatus();
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

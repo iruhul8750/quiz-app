@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" href="data:,">
+  <title>Quiz Arena — Admin</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-bg" aria-hidden="true"></div>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">QA</div>
+        <div class="brand-text">
+          <h1>Quiz Arena</h1>
+          <p>Admin console</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="/" class="btn ghost small">Back to quiz</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="screen" id="screen-admin">
+      <div class="wrap admin-wrap">
+
+        <!-- GitHub configuration -->
+        <section class="card admin-card" aria-labelledby="configHeading">
+          <div class="card-heading">
+            <span class="step-number" aria-hidden="true">1</span>
+            <div>
+              <h3 id="configHeading">GitHub repository</h3>
+              <p class="muted">Question banks are published to your GitHub repo via the REST API using a personal access token (PAT).</p>
+            </div>
+          </div>
+          <div class="config-grid">
+            <div class="field">
+              <label>Repository owner</label>
+              <input id="configOwner" type="text" placeholder="your-github-username">
+            </div>
+            <div class="field">
+              <label>Repository name</label>
+              <input id="configRepo" type="text" placeholder="quiz-banks">
+            </div>
+            <div class="field">
+              <label>Branch</label>
+              <input id="configBranch" type="text" placeholder="main">
+            </div>
+            <div class="field">
+              <label>Personal access token</label>
+              <input id="configToken" type="password" placeholder="ghp_… (repo scope)">
+              <span class="muted small">Stored in browser localStorage only.</span>
+            </div>
+          </div>
+          <div class="config-actions">
+            <button id="configSave" class="btn primary" type="button">Save configuration</button>
+            <div id="configStatus" class="alert" hidden></div>
+          </div>
+        </section>
+
+        <!-- Upload form -->
+        <section class="card admin-card" aria-labelledby="uploadHeading">
+          <div class="card-heading">
+            <span class="step-number" aria-hidden="true">2</span>
+            <div>
+              <h3 id="uploadHeading">Publish a question bank</h3>
+              <p class="muted">Upload a PDF, DOCX, or HTML file. It is converted to a question bank and saved as an HTML file in your repo.</p>
+            </div>
+          </div>
+          <div class="upload-form">
+            <div class="field">
+              <label>Course</label>
+              <input id="courseInput" type="text" placeholder="e.g. Computer Science">
+            </div>
+            <div class="field">
+              <label>Quiz name</label>
+              <input id="quizInput" type="text" placeholder="e.g. Midterm 2026">
+            </div>
+            <div class="field">
+              <label>Question file</label>
+              <input id="fileInput" type="file" accept=".pdf,.docx,.html,.htm,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+              <span class="muted small">PDF, DOCX, or HTML (1–100 questions).</span>
+            </div>
+            <div class="field field-full">
+              <button id="uploadBtn" class="btn primary" type="button">Publish to GitHub</button>
+              <div id="uploadStatus" class="alert" hidden></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Published quizzes -->
+        <section class="card admin-card" aria-labelledby="listHeading">
+          <div class="card-heading">
+            <span class="step-number" aria-hidden="true">3</span>
+            <div>
+              <h3 id="listHeading">Published quizzes</h3>
+              <p class="muted">These appear on the public quiz page under their course.</p>
+            </div>
+          </div>
+          <div class="list-actions">
+            <button id="refreshList" class="btn ghost small" type="button">Refresh</button>
+            <div id="manifestStatus" class="muted small"></div>
+          </div>
+          <div id="quizList">Loading quizzes…</div>
+        </section>
+
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="quiz.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
