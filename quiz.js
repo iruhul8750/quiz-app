@@ -487,12 +487,13 @@ function presentQuestionAt(index, startingTeam = TEAMS[index % TEAMS.length]) {
   appState.cursor = index;
   appState.current = {
     id, orderIndex: index, questionNumber: index + 1, originalTeam: startingTeam,
-    activeTeam: startingTeam, passCount: 0, passedTo: null, selectedIndex: null,
+    activeTeam: startingTeam, passCount: 0, passedTo: null,
+    selectedIndex: null, wrongGuesses: [],
     status: 'answering', points: 0, correct: false, revealed: false,
-    timeRemainingMs: TIMER_SECONDS * 1000, savedAt: Date.now()
+    timeRemainingMs: TIMER_SECONDS * 1000, savedAt: Date.now(),
+    timerStarted: false
   };
   renderQuiz();
-  startTimer(TIMER_SECONDS * 1000);
   saveState();
 }
 
@@ -529,10 +530,16 @@ function renderOptions(question, current) {
     if (current.status === 'resolved') {
       button.disabled = true;
       if (index === question.answerIndex) button.classList.add('correct');
-      if (current.selectedIndex === index && index !== question.answerIndex) button.classList.add('wrong');
+      if (current.wrongGuesses && current.wrongGuesses.includes(index)) button.classList.add('wrong');
     } else if (current.status === 'timeUp') {
       button.disabled = true; button.classList.add('locked');
-    } else { button.addEventListener('click', () => selectOption(index)); }
+    } else {
+      if (current.wrongGuesses && current.wrongGuesses.includes(index)) {
+        button.disabled = true; button.classList.add('wrong');
+      } else {
+        button.addEventListener('click', () => selectOption(index));
+      }
+    }
     fragment.append(button);
   });
   dom.optionsList.replaceChildren(fragment);
@@ -589,6 +596,11 @@ function renderHostControls() {
   const done = resolved || current.status === 'revealed' || current.status === 'all-passed';
   if (dom.passButton) dom.passButton.disabled = done;
   if (dom.revealButton) dom.revealButton.disabled = done;
+  if (dom.startTimerButton) {
+    const showStart = current.status === 'answering' && !current.timerStarted;
+    dom.startTimerButton.hidden = !showStart;
+    dom.startTimerButton.disabled = done;
+  }
   if (dom.nextQuestion) {
     dom.nextQuestion.hidden = !done;
     dom.nextQuestion.textContent = appState.cursor === appState.order.length - 1 ? 'See Results' : 'Next Question';
@@ -615,10 +627,11 @@ function renderFeedback() {
   if (current.status === 'answering' || current.status === 'timeUp') { dom.feedback.className = 'feedback'; dom.feedback.textContent = ''; return; }
   const question = getCurrentQuestion();
   const answerText = question ? `${OPTION_LETTERS[question.answerIndex] || '?'}) ${question.options[question.answerIndex] || ''}` : '—';
-  if (current.correct) { setFeedback('correct', 'Correct! +2', `${TEAM_NAMES[current.activeTeam]} answered.`); }
+  if (current.correct && current.status === 'resolved') { setFeedback('correct', 'Correct! +2', `${TEAM_NAMES[current.activeTeam]} answered.`); }
   else if (current.status === 'all-passed') { setFeedback('neutral', 'All three teams passed. 0 points.', `Correct answer: ${answerText}`); }
   else if (current.status === 'revealed') { setFeedback('neutral', 'Answer revealed. 0 points.', `Correct answer: ${answerText}`); }
-  else { setFeedback('wrong', 'Incorrect. -1', `Correct answer: ${answerText}`); }
+  else if (current.status === 'resolved' && current.wrongGuesses && current.wrongGuesses.length >= TEAMS.length) { setFeedback('neutral', 'All three teams wrong. 0 points.', `Correct answer: ${answerText}`); }
+  else { dom.feedback.className = 'feedback'; dom.feedback.textContent = ''; }
 }
 
 function setFeedback(type, title, detail) {
@@ -681,6 +694,16 @@ function startTimer(durationMs) {
   }, TICK_INTERVAL_MS);
 }
 
+function startTimerHandler() {
+  if (!appState || !appState.current) return;
+  const current = appState.current;
+  if (current.status !== 'answering') return;
+  current.timerStarted = true;
+  current.savedAt = Date.now();
+  startTimer(current.timeRemainingMs || TIMER_SECONDS * 1000);
+  renderQuiz(); saveState();
+}
+
 function stopTimer() { if (timer && timer.intervalId) window.clearInterval(timer.intervalId); timer = null; }
 
 function saveTimerProgress() {
@@ -692,8 +715,13 @@ function handleTimeUp() {
   if (!appState || !appState.current) return;
   const current = appState.current;
   if (current.status !== 'answering') return;
-  stopTimer(); current.status = 'timeUp'; current.timeRemainingMs = 0; current.selectedIndex = null; current.correct = false; current.revealed = false;
-  renderQuiz(); saveState(); playBuzzer(); showToast("Time's up. The host can pass or reveal the answer.", 3800);
+  stopTimer(); current.timerStarted = false; current.timeRemainingMs = 0;
+  const next = nextTeam(current.activeTeam);
+  current.passedTo = next; current.activeTeam = next;
+  current.passCount += 1;
+  current.timeRemainingMs = TIMER_SECONDS * 1000;
+  current.status = 'answering';
+  renderQuiz(); saveState(); playBuzzer(); showToast(`Time's up. Passed to ${TEAM_NAMES[next]}. Start the timer for the next team.`);
 }
 
 function selectOption(index) {
@@ -703,13 +731,40 @@ function selectOption(index) {
   const question = getCurrentQuestion();
   if (!question) return;
   const isCorrect = index === question.answerIndex;
-  current.status = 'resolved'; current.selectedIndex = index; current.correct = isCorrect;
-  current.points = isCorrect ? 2 : -1; current.revealed = true; current.timeRemainingMs = 0;
-  if (isCorrect) appState.stats[current.activeTeam].correct += 1;
-  else appState.stats[current.activeTeam].wrong += 1;
-  appState.scores[current.activeTeam] += current.points;
-  appState.history.push({ id: question.id, questionNumber: current.questionNumber, text: question.text, answerIndex: question.answerIndex, team: current.activeTeam, points: current.points, correct: isCorrect, passCount: current.passCount, status: 'answered' });
-  stopTimer(); renderQuiz(); saveState(); playResultTone(isCorrect); showToast(`${TEAM_NAMES[current.activeTeam]}: ${isCorrect ? 'correct +2' : 'wrong -1'}.`);
+  if (isCorrect) {
+    current.status = 'resolved'; current.selectedIndex = index; current.correct = true;
+    current.points = 2; current.revealed = true; current.timeRemainingMs = 0;
+    current.timerStarted = false;
+    appState.stats[current.activeTeam].correct += 1;
+    appState.scores[current.activeTeam] += 2;
+    stopTimer();
+    appState.history.push({ id: question.id, questionNumber: current.questionNumber, text: question.text, answerIndex: question.answerIndex, team: current.activeTeam, points: 2, correct: true, passCount: current.passCount, status: 'answered' });
+    renderQuiz(); saveState(); playResultTone(true); showToast(`${TEAM_NAMES[current.activeTeam]}: correct +2.`);
+    return;
+  }
+  // Wrong answer: mark it red, do not reveal the correct answer, pass to the next team.
+  current.selectedIndex = index; current.correct = false; current.points = -1;
+  if (!current.wrongGuesses) current.wrongGuesses = [];
+  current.wrongGuesses.push(index);
+  appState.stats[current.activeTeam].wrong += 1;
+  appState.scores[current.activeTeam] -= 1;
+  stopTimer(); current.timerStarted = false;
+  appState.history.push({ id: question.id, questionNumber: current.questionNumber, text: question.text, answerIndex: question.answerIndex, team: current.activeTeam, points: -1, correct: false, passCount: current.passCount, status: 'answered' });
+
+  if (current.wrongGuesses.length >= TEAMS.length) {
+    // All three teams guessed wrong — reveal the correct answer in green only.
+    current.status = 'resolved'; current.revealed = true; current.timeRemainingMs = 0;
+    renderQuiz(); saveState(); playResultTone(false);
+    showToast('All three teams wrong. Correct answer revealed — 0 points.');
+    return;
+  }
+
+  const next = nextTeam(current.activeTeam);
+  current.passedTo = next; current.activeTeam = next;
+  current.passCount += 1;
+  current.status = 'answering';
+  renderQuiz(); saveState(); playPassTone();
+  showToast(`Wrong answer marked. Passed to ${TEAM_NAMES[next]}. Start the timer for the next team.`);
 }
 
 function revealAnswer() {
@@ -961,7 +1016,7 @@ function cacheDom() {
     'quizProgress', 'quizProgressBar', 'timerBox', 'timerText', 'timerMode',
     'timerBar', 'timerHint', 'timeUpBanner', 'activeTeamBadge', 'passChain',
     'questionText', 'optionsList', 'feedback', 'hostPrompt', 'hostPromptText',
-    'passButton', 'revealButton', 'nextQuestion', 'teamCards',
+    'passButton', 'revealButton', 'startTimerButton', 'nextQuestion', 'teamCards',
     'keepTimeToggleQuiz', 'passModeHint', 'quitQuiz',
     'resultsTitle', 'resultsSubtitle', 'resultsWarning', 'playAgain',
     'downloadCsv', 'podiumCards', 'leaderboardPill',
@@ -1009,7 +1064,7 @@ function restoreGame() {
     const elapsed = Math.max(0, Date.now() - (current.savedAt || 0));
     const remaining = Math.max(0, current.timeRemainingMs - elapsed);
     if (remaining <= 0) { current.status = 'timeUp'; current.timeRemainingMs = 0; renderQuiz(); saveState(); showToast("Saved game restored — time has run out.", 4200); }
-    else { current.timeRemainingMs = remaining; renderQuiz(); startTimer(remaining); showToast('Saved game restored.', 2500); }
+    else { current.timeRemainingMs = remaining; current.timerStarted = true; renderQuiz(); startTimer(remaining); showToast('Saved game restored.', 2500); }
   } else { renderQuiz(); showToast('Saved game restored.', 2500); }
   return true;
 }
@@ -1017,6 +1072,7 @@ function restoreGame() {
 function bindEvents() {
   if (dom.passButton) dom.passButton.addEventListener('click', passQuestion);
   if (dom.revealButton) dom.revealButton.addEventListener('click', revealAnswer);
+  if (dom.startTimerButton) dom.startTimerButton.addEventListener('click', startTimerHandler);
   if (dom.nextQuestion) dom.nextQuestion.addEventListener('click', nextQuestion);
   if (dom.quitQuiz) dom.quitQuiz.addEventListener('click', endQuizEarly);
   if (dom.playAgain) dom.playAgain.addEventListener('click', playAgain);

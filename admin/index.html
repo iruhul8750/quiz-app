@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#4f46e5">
   <link rel="icon" href="data:,">
   <title>Quiz Arena — Admin</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
   <div class="app-bg" aria-hidden="true"></div>
@@ -52,7 +52,7 @@
             <div class="field field-full">
               <label>GitHub personal access token (repo scope, stored in browser only)</label>
               <input id="tokenInput" type="password" placeholder="ghp_…">
-              <span class="muted small">Not saved to the repo; kept in your browser's localStorage.</span>
+              <span class="muted small">Not saved to the repo; kept in your browser's localStorage. Each admin uses their own token.</span>
             </div>
             <div class="field field-full">
               <label>Question file</label>
@@ -88,7 +88,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="quiz.js"></script>
-  <script src="admin.js"></script>
+  <script src="../quiz.js"></script>
+  <script src="../admin.js"></script>
 </body>
 </html>

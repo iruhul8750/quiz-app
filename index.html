@@ -19,11 +19,10 @@
           <p>Team MCQ quiz presenter</p>
         </div>
       </div>
-      <div class="header-actions">
-        <span id="saveStatus" class="save-status" role="status" aria-live="polite"></span>
-        <button id="soundToggle" class="btn ghost small toggle-sound" type="button" aria-pressed="true">Sound: On</button>
-        <a href="admin.html" class="btn ghost small">Admin</a>
-      </div>
+        <div class="header-actions">
+          <span id="saveStatus" class="save-status" role="status" aria-live="polite"></span>
+          <button id="soundToggle" class="btn ghost small toggle-sound" type="button" aria-pressed="true">Sound: On</button>
+        </div>
     </div>
   </header>
 
@@ -159,6 +158,7 @@
                 <strong>Host decision:</strong> <span id="hostPromptText">Pass to the next team or reveal the answer.</span>
               </div>
               <div class="stage-actions">
+                <button id="startTimerButton" class="btn primary" type="button" hidden>Start Timer</button>
                 <button id="passButton" class="btn pass-btn" type="button">Pass to next team</button>
                 <button id="revealButton" class="btn ghost" type="button">Reveal answer</button>
                 <button id="nextQuestion" class="btn primary" type="button" hidden>Next Question</button>
