@@ -2805,3 +2805,9 @@ a:focus-visible,
   align-items: stretch;
 }
 
+
+/* Public selector spacing */
+.setup-grid { gap: 24px; margin-top: 24px; }
+.selector-card .field, .settings-card .setting-row { margin-bottom: 14px; }
+.selector-card .field:last-child { margin-bottom: 0; }
+.hero { margin-bottom: 8px; }
