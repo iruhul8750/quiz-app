@@ -1324,14 +1324,14 @@ a:focus-visible,
 .team-cards-horizontal {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 10px;
   margin-bottom: 12px;
 }
 
 .team-cards-horizontal .team-card {
   flex: 1 1 0;
-  min-width: 160px;
+  min-width: 0;
   padding: 8px 12px;
 }
 
@@ -1437,32 +1437,76 @@ a:focus-visible,
 }
 
 #screen-quiz .quiz-top-banner {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   #screen-quiz .quiz-top-banner {
-    gap: 12px;
-    padding: 12px 16px;
+    gap: 10px;
+    padding: 10px 14px;
   }
 
   #screen-quiz .banner-circle {
-    width: 68px;
-    height: 68px;
+    width: 64px;
+    height: 64px;
   }
 
   #screen-quiz .counter-circle {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
   }
 
   #screen-quiz .timer-circle .timer-text,
   #screen-quiz .timer-circle {
-    font-size: 1.7rem;
+    font-size: 1.8rem;
   }
 
   #screen-quiz .team-cards-horizontal {
-    order: 3;
-    flex-basis: 100%;
+    gap: 8px;
+  }
+
+  #screen-quiz .team-cards-horizontal .team-card {
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 900px) {
+  #screen-quiz .quiz-top-banner {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  #screen-quiz .banner-circle {
+    width: 56px;
+    height: 56px;
+  }
+
+  #screen-quiz .counter-circle {
+    font-size: 1rem;
+  }
+
+  #screen-quiz .timer-circle .timer-text,
+  #screen-quiz .timer-circle {
+    font-size: 1.45rem;
+  }
+
+  #screen-quiz .team-cards-horizontal {
+    gap: 6px;
+  }
+
+  #screen-quiz .team-cards-horizontal .team-card {
+    padding: 6px 8px;
+  }
+
+  #screen-quiz .team-cards-horizontal .team-meta {
+    display: none;
+  }
+
+  #screen-quiz .team-cards-horizontal .team-name {
+    font-size: 0.82rem;
+  }
+
+  #screen-quiz .team-cards-horizontal .team-score strong {
+    font-size: 1rem;
   }
 }
 
@@ -2251,12 +2295,12 @@ a:focus-visible,
     grid-column: auto;
   }
 
-  .team-card {
+  .quiz-side .team-card {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .team-score {
+  .quiz-side .team-score {
     width: 100%;
     justify-content: space-between;
   }
@@ -2594,4 +2638,171 @@ a:focus-visible,
 .quiz-card.selected h3 { color: var(--primary-strong); }
 
 .quiz-grid { margin-top: 12px; }
+
+/* ============ Admin two-column layout ============ */
+.admin-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.admin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.admin-panel .admin-card {
+  margin-bottom: 0;
+}
+
+.quiz-list-scroll {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 12px;
+  padding: 4px 8px 4px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.quiz-list-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.quiz-list-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.quiz-list-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+  border: 2px solid var(--surface-2);
+}
+
+.quiz-list-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+.quiz-list-scroll .quiz-list {
+  margin: 0;
+}
+
+/* Upload form: consistent field spacing and alignment */
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.upload-form .field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.upload-form .field {
+  margin-bottom: 0;
+  gap: 8px;
+}
+
+.upload-form .field-full {
+  width: 100%;
+}
+
+.upload-form input[type="text"],
+.upload-form input[type="password"] {
+  min-height: 46px;
+}
+
+.upload-form input[type="file"] {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+}
+
+/* File picker row + downloadable existing banks */
+.file-picker-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.file-picker-row input[type="file"] {
+  flex: 0 1 320px;
+  min-width: 0;
+}
+
+.bank-files {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bank-files-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.bank-files-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bank-file {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--primary-strong);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bank-file:hover {
+  border-color: var(--primary-mid);
+  background: var(--primary-soft);
+}
+
+.bank-file:focus-visible {
+  outline: 3px solid var(--primary-soft);
+  outline-offset: 2px;
+}
+
+@media (max-width: 980px) {
+  .admin-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .quiz-list-scroll {
+    max-height: 40vh;
+  }
+}
+
+/* Ensure the horizontal team row wins over the generic vertical .team-cards grid */
+.team-cards.team-cards-horizontal {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
 

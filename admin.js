@@ -41,6 +41,45 @@ function saveQuizSettings(next) {
   try { localStorage.setItem(ADMIN_STORAGE_SETTINGS, JSON.stringify(next)); } catch (error) {}
 }
 
+function rawUrl(path) {
+  const parts = String(path || '').split('/').map((segment) => encodeURIComponent(segment));
+  return `https://raw.githubusercontent.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${encodeURIComponent(config.branch)}/${parts.join('/')}`;
+}
+
+async function loadDisplayManifest() {
+  if (config.token) {
+    try { return await loadManifest(); } catch (error) {}
+  }
+  try {
+    const response = await fetch(rawUrl(config.manifestPath), { cache: 'no-store' });
+    if (response.ok) return JSON.parse(await response.text());
+  } catch (error) {}
+  return loadManifest();
+}
+
+function renderBankFiles(manifest) {
+  if (!adminDom.bankFilesList) return;
+  adminDom.bankFilesList.replaceChildren();
+  const quizzes = (manifest && manifest.quizzes) || [];
+  if (quizzes.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'muted small';
+    empty.textContent = 'No banks published yet.';
+    adminDom.bankFilesList.append(empty);
+    return;
+  }
+  quizzes.forEach((quiz) => {
+    const link = document.createElement('a');
+    link.className = 'bank-file';
+    link.href = rawUrl(quiz.file);
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = `${quiz.course} / ${quiz.quiz}`;
+    link.title = `Download ${quiz.file}`;
+    adminDom.bankFilesList.append(link);
+  });
+}
+
 function slugify(text) {
   return String(text || '')
     .toLowerCase()
@@ -262,7 +301,7 @@ function cacheAdminDom() {
   const ids = [
     'configStatus',
     'courseInput', 'quizInput', 'tokenInput', 'fileInput', 'uploadBtn', 'uploadStatus',
-    'quizList', 'refreshList', 'rebuildManifest', 'manifestStatus',
+    'quizList', 'refreshList', 'rebuildManifest', 'manifestStatus', 'bankFilesList',
     'timerModeManual', 'timerModeAuto', 'keepTimeToggleAdmin', 'soundToggleAdmin'
   ];
   ids.forEach((id) => { adminDom[id] = document.getElementById(id); }
@@ -302,17 +341,18 @@ function renderQuizList(manifest) {
     quizzes.forEach((q) => {
       const li = document.createElement('li');
       li.textContent = `${q.quiz} (${q.questionCount || 0} questions) · ${q.file}`;
-      fragment.append(li);
+      ul.append(li);
     });
-    fragment.append(ul);
+    fragment.append(h, ul);
   });
   adminDom.quizList.append(fragment);
 }
 
 async function refreshQuizList() {
   try {
-    const manifest = await loadManifest();
+    const manifest = await loadDisplayManifest();
     renderQuizList(manifest);
+    renderBankFiles(manifest);
     if (adminDom.manifestStatus) { adminDom.manifestStatus.textContent = `Manifest loaded: ${manifest.quizzes.length} quizzes.`; adminDom.manifestStatus.hidden = false; }
   } catch (error) {
     if (adminDom.manifestStatus) { adminDom.manifestStatus.textContent = `Could not load manifest: ${error.message}`; adminDom.manifestStatus.hidden = false; adminDom.manifestStatus.className = 'alert error'; }
