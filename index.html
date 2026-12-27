@@ -12,13 +12,13 @@
   <div class="app-bg" aria-hidden="true"></div>
   <header class="app-header">
     <div class="header-inner">
-      <div class="brand">
+      <a href="/" class="brand" aria-label="Quiz Arena home">
         <div class="brand-mark" aria-hidden="true">QA</div>
         <div class="brand-text">
           <h1>Quiz Arena</h1>
           <p>Team MCQ quiz presenter</p>
         </div>
-      </div>
+      </a>
         <div class="header-actions">
           <span id="saveStatus" class="save-status" role="status" aria-live="polite"></span>
           <button id="soundToggle" class="btn ghost small toggle-sound" type="button" aria-pressed="true">Sound: On</button>
@@ -322,12 +322,13 @@
 
     async function loadQuizList() {
       clearStatus();
-      const manifestUrl = new URL('quiz-banks/manifest.json', document.baseURI).href;
+      const cacheBuster = `?_t=${Date.now()}`;
+      const manifestUrl = new URL(`quiz-banks/manifest.json${cacheBuster}`, document.baseURI).href;
       let manifest;
       try {
         manifest = await fetchJson(manifestUrl);
       } catch (error) {
-        const githubManifestUrl = `https://raw.githubusercontent.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${encodeURIComponent(config.branch)}/quiz-banks/manifest.json`;
+        const githubManifestUrl = `https://raw.githubusercontent.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${encodeURIComponent(config.branch)}/quiz-banks/manifest.json${cacheBuster}`;
         try {
           manifest = await fetchJson(githubManifestUrl);
         } catch (fallbackError) {

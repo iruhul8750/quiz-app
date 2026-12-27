@@ -349,6 +349,9 @@ a:focus-visible,
   align-items: center;
   gap: 12px;
   min-width: 0;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
 }
 
 .brand-mark {
