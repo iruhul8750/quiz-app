@@ -546,14 +546,14 @@ function renderOptions(question, current) {
 }
 
 function renderTeams() {
-  if (!dom.teamCards) return;
+  if (!dom.teamCardsTop) return;
   const current = appState.current;
   const activeTeam = current && current.status !== 'resolved' ? current.activeTeam : null;
   if (dom.activeTeamBadge) {
     dom.activeTeamBadge.className = `team-badge${activeTeam ? ` team-${activeTeam.toLowerCase()}` : ''}`;
     dom.activeTeamBadge.textContent = activeTeam ? `${TEAM_NAMES[activeTeam]}'s turn` : 'Question complete';
   }
-  dom.teamCards.replaceChildren(...TEAMS.map((team) => {
+  dom.teamCardsTop.replaceChildren(...TEAMS.map((team) => {
     const stats = appState.stats[team] || emptyStats();
     const score = appState.scores[team] || 0;
     const card = document.createElement('div');
@@ -728,6 +728,7 @@ function selectOption(index) {
   if (!appState || !appState.current) return;
   const current = appState.current;
   if (current.status !== 'answering') return;
+  if (!timer || !timer.running) return; // only allow answer when timer is running
   const question = getCurrentQuestion();
   if (!question) return;
   const isCorrect = index === question.answerIndex;
@@ -1016,7 +1017,7 @@ function cacheDom() {
     'quizProgress', 'quizProgressBar', 'timerBox', 'timerText', 'timerMode',
     'timerBar', 'timerHint', 'timeUpBanner', 'activeTeamBadge', 'passChain',
     'questionText', 'optionsList', 'feedback', 'hostPrompt', 'hostPromptText',
-    'passButton', 'revealButton', 'startTimerButton', 'nextQuestion', 'teamCards',
+    'passButton', 'revealButton', 'startTimerButton', 'nextQuestion', 'teamCardsTop',
     'keepTimeToggleQuiz', 'passModeHint', 'quitQuiz',
     'resultsTitle', 'resultsSubtitle', 'resultsWarning', 'playAgain',
     'downloadCsv', 'podiumCards', 'leaderboardPill',
