@@ -25,6 +25,7 @@ let appState = null;
 let settings = loadSettings();
 let timer = null;
 let toastTimer = null;
+let handoffTimer = null;
 let audioContext = null;
 
 const questionsById = (state) => new Map((state.questions || []).map((question) => [question.id, question]));
@@ -480,6 +481,7 @@ function getCurrentQuestion() {
 
 function presentQuestionAt(index, startingTeam = TEAMS[index % TEAMS.length]) {
   if (!appState) return;
+  clearHandoff();
   const id = appState.order[index];
   const question = appState.questions.find((item) => item.id === id);
   if (!question) { finishQuiz(); return; }
@@ -705,7 +707,15 @@ function startTimerHandler() {
   renderQuiz(); saveState();
 }
 
-function stopTimer() { if (timer && timer.intervalId) window.clearInterval(timer.intervalId); timer = null; }
+function clearHandoff() {
+  if (handoffTimer) { window.clearTimeout(handoffTimer); handoffTimer = null; }
+}
+
+function stopTimer() {
+  clearHandoff();
+  if (timer && timer.intervalId) window.clearInterval(timer.intervalId);
+  timer = null;
+}
 
 function saveTimerProgress() {
   if (!appState || !appState.current || !timer) return;
@@ -730,17 +740,17 @@ function selectOption(index) {
   if (!appState || !appState.current) return;
   const current = appState.current;
   if (current.status !== 'answering') return;
-  if (!timer || !timer.running) return; // only allow answer when timer is running
+  if (!current.timerStarted) return; // require the timer to have been started for this turn
+  stopTimer(); // stop the countdown the moment an answer is clicked
+  current.timerStarted = false;
   const question = getCurrentQuestion();
   if (!question) return;
   const isCorrect = index === question.answerIndex;
   if (isCorrect) {
     current.status = 'resolved'; current.selectedIndex = index; current.correct = true;
     current.points = 2; current.revealed = true; current.timeRemainingMs = 0;
-    current.timerStarted = false;
     appState.stats[current.activeTeam].correct += 1;
     appState.scores[current.activeTeam] += 2;
-    stopTimer();
     appState.history.push({ id: question.id, questionNumber: current.questionNumber, text: question.text, answerIndex: question.answerIndex, team: current.activeTeam, points: 2, correct: true, passCount: current.passCount, status: 'answered' });
     renderQuiz(); saveState(); playResultTone(true); showToast(`${TEAM_NAMES[current.activeTeam]}: correct +2.`);
     return;
@@ -751,7 +761,6 @@ function selectOption(index) {
   current.wrongGuesses.push(index);
   appState.stats[current.activeTeam].wrong += 1;
   appState.scores[current.activeTeam] -= 1;
-  stopTimer(); current.timerStarted = false;
   appState.history.push({ id: question.id, questionNumber: current.questionNumber, text: question.text, answerIndex: question.answerIndex, team: current.activeTeam, points: -1, correct: false, passCount: current.passCount, status: 'answered' });
 
   if (current.wrongGuesses.length >= TEAMS.length) {
@@ -766,10 +775,24 @@ function selectOption(index) {
   current.passedTo = next; current.activeTeam = next;
   current.passCount += 1;
   current.status = 'answering';
-  current.timerStarted = settings.timerMode === 'auto';
-  if (settings.timerMode === 'auto') { current.savedAt = Date.now(); startTimer(current.timeRemainingMs || TIMER_SECONDS * 1000); }
+  current.timerStarted = false;
   renderQuiz(); saveState(); playPassTone();
-  showToast(settings.timerMode === 'auto' ? `Wrong answer marked. Passed to ${TEAM_NAMES[next]}.` : `Wrong answer marked. Passed to ${TEAM_NAMES[next]}. Start the timer for the next team.`);
+
+  if (settings.timerMode === 'auto') {
+    // Stop on the click, then hand off to the next team after a short pause.
+    current.savedAt = Date.now();
+    clearHandoff();
+    handoffTimer = window.setTimeout(() => {
+      handoffTimer = null;
+      if (appState && appState.current === current && current.status === 'answering' && settings.timerMode === 'auto') {
+        current.timerStarted = true; current.savedAt = Date.now();
+        startTimer(current.timeRemainingMs || TIMER_SECONDS * 1000);
+      }
+    }, 1500);
+    showToast(`Wrong answer marked. Passed to ${TEAM_NAMES[next]}. Timer stopped — next team's turn starting…`);
+  } else {
+    showToast(`Wrong answer marked. Passed to ${TEAM_NAMES[next]}. Start the timer for the next team.`);
+  }
 }
 
 function revealAnswer() {
@@ -806,6 +829,7 @@ function passQuestion() {
 function nextQuestion() {
   if (!appState || !appState.current) return;
   if (appState.current.status !== 'resolved') return;
+  clearHandoff();
   let nextIndex = appState.cursor + 1;
   while (nextIndex < appState.order.length && appState.askedIds.includes(appState.order[nextIndex])) nextIndex += 1;
   if (nextIndex >= appState.order.length) { finishQuiz(); return; }
