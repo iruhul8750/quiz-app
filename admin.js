@@ -196,7 +196,8 @@ async function ensurePdfJs() {
   if (!window.pdfjsLib) {
     const sources = [
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.js',
-      'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.js'
+      'https://unpkg.com/pdfjs-dist@4.8.69/legacy/build/pdf.min.js',
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/legacy/build/pdf.min.js'
     ];
     let loaded = false;
     for (const src of sources) {
@@ -216,8 +217,8 @@ async function ensurePdfJs() {
     if (!loaded) throw new Error('Could not load pdf.js from CDN.');
   }
   pdfjsLib = window.pdfjsLib;
-  if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.min.js';
+  if (pdfjsLib.GlobalWorkerOptions) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.8.69/legacy/build/pdf.worker.min.js';
   }
   return pdfjsLib;
 }
