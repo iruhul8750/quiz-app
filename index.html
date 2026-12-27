@@ -47,21 +47,21 @@
               </div>
             </div>
 
-            <div class="config-grid">
-              <div class="field">
-                <label>Course</label>
-                <select id="courseSelect"></select>
-              </div>
-              <div class="field">
-                <label>Quiz</label>
-                <select id="quizSelect"></select>
-              </div>
-            </div>
-
             <div class="field field-full">
               <label>GitHub repo (owner/repo)</label>
               <input id="repoHint" type="text" readonly placeholder="Loads from admin configuration">
               <span class="muted small">Must match the repo used by the admin console.</span>
+            </div>
+
+            <div id="courseGrid" class="course-grid">
+              <div class="empty-state">
+                <p>No courses yet. Publish quizzes from the <a href="admin.html" style="color:var(--primary)">Admin</a> console.</p>
+              </div>
+            </div>
+
+            <div id="quizGrid" class="quiz-grid hidden">
+              <button id="backToCourses" class="btn ghost small" type="button">← Back to courses</button>
+              <div id="quizCards" class="quiz-cards"></div>
             </div>
 
             <div class="start-row">
@@ -356,48 +356,86 @@
         if (!quizzesByCourse.has(q.course)) quizzesByCourse.set(q.course, []);
         quizzesByCourse.get(q.course).push(q);
       });
-      renderCourseSelect();
+      renderCourseGrid();
       if (quizzesByCourse.size === 0) {
         status('No quizzes published yet. Create one in Admin.', false);
         startQuiz.disabled = true;
       }
     }
 
-    function renderCourseSelect() {
-      if (!courseSelect) return;
-      courseSelect.replaceChildren();
-      const placeholder = document.createElement('option');
-      placeholder.value = ''; placeholder.textContent = '— Select a course —'; placeholder.disabled = true; placeholder.selected = true;
-      courseSelect.append(placeholder);
+    function renderCourseGrid() {
+      const grid = document.getElementById('courseGrid');
+      const quizGrid = document.getElementById('quizGrid');
+      if (!grid) return;
+      grid.replaceChildren();
+      quizGrid.classList.add('hidden');
+      if (quizzesByCourse.size === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.innerHTML = '<p>No courses yet. Publish quizzes from the <a href="admin.html" style="color:var(--primary)">Admin</a> console.</p>';
+        grid.append(empty);
+        return;
+      }
       quizzesByCourse.forEach((quizzes, course) => {
-        const option = document.createElement('option');
-        option.value = course; option.textContent = course;
-        courseSelect.append(option);
+        const card = document.createElement('article');
+        card.className = 'course-card';
+        const title = document.createElement('h3');
+        title.textContent = course;
+        const count = document.createElement('p');
+        count.className = 'muted small';
+        count.textContent = `${quizzes.length} quiz${quizzes.length === 1 ? '' : 'es'} available`;
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'btn primary';
+        open.textContent = 'Open';
+        open.addEventListener('click', () => {
+          renderQuizGrid(course);
+          grid.classList.add('hidden');
+          quizGrid.classList.remove('hidden');
+        });
+        card.append(title, count, open);
+        grid.append(card);
       });
-      quizSelect.disabled = true;
-      quizSelect.replaceChildren();
-      startQuiz.disabled = true;
-      selectedQuiz = null;
     }
 
-    function renderQuizSelect(course) {
-      if (!quizSelect) return;
-      quizSelect.replaceChildren();
-      const placeholder = document.createElement('option');
-      placeholder.value = ''; placeholder.textContent = '— Select a quiz —'; placeholder.disabled = true; placeholder.selected = true;
-      quizSelect.append(placeholder);
+    function renderQuizGrid(course) {
+      const cards = document.getElementById('quizCards');
+      const back = document.getElementById('backToCourses');
+      if (!cards) return;
+      cards.replaceChildren();
       const quizzes = quizzesByCourse.get(course) || [];
+      if (quizzes.length === 0) {
+        cards.innerHTML = '<p class="muted small">No quizzes in this course.</p>';
+        return;
+      }
       quizzes.forEach((q) => {
-        const option = document.createElement('option');
-        option.value = q.file;
-        option.textContent = `${q.quiz} (${q.questionCount || 0} questions)`;
-        option.dataset.courseSlug = q.courseSlug;
-        option.dataset.quizSlug = q.quizSlug;
-        quizSelect.append(option);
+        const card = document.createElement('article');
+        card.className = 'quiz-card' + (selectedQuiz && selectedQuiz.file === q.file ? ' selected' : '');
+        const title = document.createElement('h3');
+        title.textContent = q.quiz;
+        const meta = document.createElement('p');
+        meta.className = 'muted small';
+        meta.textContent = `${q.questionCount || 0} question${q.questionCount === 1 ? '' : 's'} · ${q.file.split('/').pop()}`;
+        const pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'btn primary';
+        pick.textContent = 'Start';
+        pick.addEventListener('click', () => {
+          selectedQuiz = { file: q.file, courseSlug: q.courseSlug, quizSlug: q.quizSlug };
+          [...cards.children].forEach((c) => c.classList.remove('selected'));
+          card.classList.add('selected');
+          startQuiz.disabled = false;
+        });
+        card.append(title, meta, pick);
+        cards.append(card);
       });
-      quizSelect.disabled = quizzes.length === 0;
-      startQuiz.disabled = true;
-      selectedQuiz = null;
+      if (back) {
+        back.onclick = () => {
+          document.getElementById('quizGrid').classList.add('hidden');
+          document.getElementById('courseGrid').classList.remove('hidden');
+        };
+      }
+      startQuiz.disabled = !selectedQuiz;
     }
 
     async function startSelectedQuiz() {
@@ -426,16 +464,6 @@
       }
     }
 
-    if (courseSelect) courseSelect.addEventListener('change', (event) => {
-      const course = event.target.value;
-      if (!course) { renderQuizSelect(null); return; }
-      renderQuizSelect(course);
-    });
-    if (quizSelect) quizSelect.addEventListener('change', (event) => {
-      const option = quizSelect.options[quizSelect.selectedIndex];
-      selectedQuiz = option.value ? { file: option.value, courseSlug: option.dataset.courseSlug, quizSlug: option.dataset.quizSlug } : null;
-      startQuiz.disabled = !selectedQuiz;
-    });
     if (startQuiz) startQuiz.addEventListener('click', startSelectedQuiz);
     if (refreshQuizList) refreshQuizList.addEventListener('click', loadQuizList);
 
@@ -445,9 +473,9 @@
     if (document.getElementById('newUpload')) {
       document.getElementById('newUpload').addEventListener('click', () => {
         showScreen('selector');
-        if (courseSelect) { courseSelect.selectedIndex = 0; }
-        if (quizSelect) { quizSelect.disabled = true; quizSelect.replaceChildren(); }
-        if (startQuiz) { startQuiz.disabled = true; }
+        renderCourseGrid();
+        startQuiz.disabled = true;
+        selectedQuiz = null;
         clearStatus();
       });
     }

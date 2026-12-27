@@ -2226,3 +2226,67 @@ a:focus-visible,
 /* Admin-specific tweaks */
 #screen-admin .wrap { padding-top: 0; }
 
+/* ============ Course / quiz selector cards ============ */
+.course-grid, .quiz-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.course-card, .quiz-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 18px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.course-card:hover, .quiz-card:hover {
+  border-color: var(--primary-mid);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.course-card h3, .quiz-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.course-card p, .quiz-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.course-card .btn, .quiz-card .btn {
+  margin-top: 8px;
+  align-self: flex-start;
+}
+
+.quiz-card.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.quiz-card.selected h3 { color: var(--primary-strong); }
+
+.hidden { display: none !important; }
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+/* Back button placement inside quiz grid */
+.quiz-grid { margin-top: 12px; }
+

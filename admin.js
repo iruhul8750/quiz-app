@@ -149,13 +149,13 @@ async function convertFileToQuestions(file) {
     }
     if (!result.value || !result.value.trim()) throw new Error('The DOCX file contains no readable content.');
     const doc = new DOMParser().parseFromString(result.value, 'text/html');
-    return parseQuestionsFromDocument(doc, 'docx', (result.messages || []).filter(Boolean).map((m) => m.message));
+    return window.QuizEngine.parseQuestionsFromDocument(doc, 'docx', (result.messages || []).filter(Boolean).map((m) => m.message));
   }
   if (extension === 'html' || extension === 'htm') {
     const text = await file.text();
     if (!text.trim()) throw new Error('That file is empty.');
     const doc = new DOMParser().parseFromString(text, 'text/html');
-    return parseQuestionsFromDocument(doc, 'html', []);
+    return window.QuizEngine.parseQuestionsFromDocument(doc, 'html', []);
   }
   throw new Error(`Unsupported file type: .${extension}. Use PDF, DOCX, or HTML.`);
 }
@@ -317,6 +317,7 @@ function initAdmin() {
   if (adminDom.uploadBtn) adminDom.uploadBtn.addEventListener('click', handleUpload);
   if (adminDom.refreshList) adminDom.refreshList.addEventListener('click', refreshQuizList);
   refreshQuizList();
+  if (typeof showScreen === 'function') showScreen('admin');
 }
 
 if (document.readyState === 'loading') {

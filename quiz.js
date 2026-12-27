@@ -1044,6 +1044,7 @@ function bindEvents() {
 // Public API
 window.QuizEngine = {
   parseHtmlString(htmlString, source = 'html') { return parseHtmlString(htmlString, source); },
+  parseQuestionsFromDocument(doc, source = 'html', extraWarnings = []) { return parseQuestionsFromDocument(doc, source, extraWarnings); },
   parseQuestionFile(file, extension) { return parseQuestionFile(file, extension); },
   start({ questions, fileName = 'quiz' }) {
     if (!questions || questions.length === 0) return;
@@ -1074,8 +1075,8 @@ function init() {
   bindEvents();
   syncSetupSettings();
   if (storageAvailable()) {
-    if (!restoreGame()) showScreen('selector');
-  } else {
+    if (!restoreGame() && document.getElementById('screen-selector')) showScreen('selector');
+  } else if (document.getElementById('screen-selector')) {
     showScreen('selector');
     setSaveStatus('Auto-save unavailable in this browser', true);
   }
