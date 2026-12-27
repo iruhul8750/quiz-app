@@ -752,7 +752,7 @@ function selectOption(index) {
     appState.stats[current.activeTeam].correct += 1;
     appState.scores[current.activeTeam] += 2;
     appState.history.push({ id: question.id, questionNumber: current.questionNumber, text: question.text, answerIndex: question.answerIndex, team: current.activeTeam, points: 2, correct: true, passCount: current.passCount, status: 'answered' });
-    renderQuiz(); saveState(); playResultTone(true); showToast(`${TEAM_NAMES[current.activeTeam]}: correct +2.`);
+    renderQuiz(); saveState(); playResultTone(true); showToast(`${TEAM_NAMES[current.activeTeam]}: correct +2.`); celebrate();
     return;
   }
   // Wrong answer: mark it red, do not reveal the correct answer, pass to the next team.
@@ -870,6 +870,21 @@ function showConfirm(message) {
     ok.addEventListener('click', onOk);
     cancel.addEventListener('click', onCancel);
   });
+}
+
+function celebrate() {
+  const layer = document.createElement('div');
+  layer.className = 'celebration-layer';
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('span');
+    p.className = 'confetti';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDelay = (Math.random() * 0.4) + 's';
+    p.style.background = ['#f59e0b','#22c55e','#3b82f6','#ec4899','#a855f7'][Math.floor(Math.random()*5)];
+    layer.appendChild(p);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 1600);
 }
 
 function endQuizEarly() {
