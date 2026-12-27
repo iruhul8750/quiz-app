@@ -2452,49 +2452,15 @@ a:focus-visible,
   flex-wrap: wrap;
 }
 
-.admin-wrap {
-  max-width: 900px;
-  margin: 0 auto;
-}
 
-.admin-card {
-  margin-bottom: 20px;
-}
 
-.upload-form {
-  margin-top: 10px;
-}
 
-.upload-form .field {
-  margin-bottom: 10px;
-}
-
-.quiz-list {
-  list-style: none;
-  padding: 0;
-  margin: 10px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.quiz-list li {
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: 0.95rem;
-}
-
-.quiz-list li + li { margin-top: 0; }
 
 .selector-card .start-row { margin-top: 14px; }
 
 /* Ensure options look good on the selector-page quiz too (horizontal already set above) */
 .options .option { box-sizing: border-box; }
 
-/* Admin-specific tweaks */
-#screen-admin .wrap { padding-top: 0; }
 
 /* ============ Selector dropdowns (smooth UI) ============ */
 .selector-card .config-grid {
