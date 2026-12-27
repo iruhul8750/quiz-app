@@ -1048,7 +1048,7 @@ window.QuizEngine = {
   parseQuestionFile(file, extension) { return parseQuestionFile(file, extension); },
   start({ questions, fileName = 'quiz' }) {
     if (!questions || questions.length === 0) return;
-    const bank = questions.slice();
+    const bank = questions.slice(0, MAX_QUESTIONS);
     bank.forEach((question, index) => { if (!question.id) question.id = `q${index + 1}`; });
     shuffleArray(bank);
     appState = {

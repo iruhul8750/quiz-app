@@ -47,21 +47,13 @@
               </div>
             </div>
 
-            <div class="field field-full">
-              <label>GitHub repo (owner/repo)</label>
-              <input id="repoHint" type="text" readonly placeholder="Loads from admin configuration">
-              <span class="muted small">Must match the repo used by the admin console.</span>
+            <div class="field">
+              <label>Course</label>
+              <select id="courseSelect"></select>
             </div>
-
-            <div id="courseGrid" class="course-grid">
-              <div class="empty-state">
-                <p>No courses yet. Publish quizzes from the <a href="admin.html" style="color:var(--primary)">Admin</a> console.</p>
-              </div>
-            </div>
-
-            <div id="quizGrid" class="quiz-grid hidden">
-              <button id="backToCourses" class="btn ghost small" type="button">← Back to courses</button>
-              <div id="quizCards" class="quiz-cards"></div>
+            <div class="field">
+              <label>Quiz</label>
+              <select id="quizSelect"></select>
             </div>
 
             <div class="start-row">
@@ -310,7 +302,6 @@
     const startQuiz = document.getElementById('startQuiz');
     const refreshQuizList = document.getElementById('refreshQuizList');
     const selectorStatus = document.getElementById('selectorStatus');
-    const repoHint = document.getElementById('repoHint');
 
     let quizzesByCourse = new Map();
     let selectedQuiz = null;
@@ -323,11 +314,6 @@
     }
     function clearStatus() { if (selectorStatus) selectorStatus.hidden = true; }
 
-    function updateRepoHint() {
-      if (!repoHint) return;
-      repoHint.value = config.owner && config.repo ? `${config.owner}/${config.repo}` : 'Not configured (open Admin)';
-    }
-
     async function fetchJson(url) {
       const response = await fetch(url, { cache: 'no-store' });
       if (!response.ok) throw new Error(`Fetch failed (${response.status}) for ${url}`);
@@ -336,106 +322,67 @@
 
     async function loadQuizList() {
       clearStatus();
-      if (!config.owner || !config.repo) {
-        status('GitHub repo not configured. Open Admin and save owner/repo first.', true);
-        startQuiz.disabled = true;
-        return;
-      }
-      updateRepoHint();
-      const manifestUrl = `https://raw.githubusercontent.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${encodeURIComponent(config.branch)}/quizzes/manifest.json`;
+      const manifestUrl = new URL('quiz-banks/manifest.json', document.baseURI).href;
       let manifest;
       try {
         manifest = await fetchJson(manifestUrl);
       } catch (error) {
-        status(`Could not load quiz list: ${error.message}`, true);
-        startQuiz.disabled = true;
-        return;
+        const githubManifestUrl = `https://raw.githubusercontent.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${encodeURIComponent(config.branch)}/quiz-banks/manifest.json`;
+        try {
+          manifest = await fetchJson(githubManifestUrl);
+        } catch (fallbackError) {
+          status(`Could not load quiz list: ${fallbackError.message}`, true);
+          startQuiz.disabled = true;
+          return;
+        }
       }
       quizzesByCourse = new Map();
       (manifest.quizzes || []).forEach((q) => {
         if (!quizzesByCourse.has(q.course)) quizzesByCourse.set(q.course, []);
         quizzesByCourse.get(q.course).push(q);
       });
-      renderCourseGrid();
+      renderCourseSelect();
       if (quizzesByCourse.size === 0) {
         status('No quizzes published yet. Create one in Admin.', false);
         startQuiz.disabled = true;
       }
     }
 
-    function renderCourseGrid() {
-      const grid = document.getElementById('courseGrid');
-      const quizGrid = document.getElementById('quizGrid');
-      if (!grid) return;
-      grid.replaceChildren();
-      quizGrid.classList.add('hidden');
-      if (quizzesByCourse.size === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-state';
-        empty.innerHTML = '<p>No courses yet. Publish quizzes from the <a href="admin.html" style="color:var(--primary)">Admin</a> console.</p>';
-        grid.append(empty);
-        return;
-      }
+    function renderCourseSelect() {
+      if (!courseSelect) return;
+      courseSelect.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = ''; placeholder.textContent = '— Select a course —'; placeholder.disabled = true; placeholder.selected = true;
+      courseSelect.append(placeholder);
       quizzesByCourse.forEach((quizzes, course) => {
-        const card = document.createElement('article');
-        card.className = 'course-card';
-        const title = document.createElement('h3');
-        title.textContent = course;
-        const count = document.createElement('p');
-        count.className = 'muted small';
-        count.textContent = `${quizzes.length} quiz${quizzes.length === 1 ? '' : 'es'} available`;
-        const open = document.createElement('button');
-        open.type = 'button';
-        open.className = 'btn primary';
-        open.textContent = 'Open';
-        open.addEventListener('click', () => {
-          renderQuizGrid(course);
-          grid.classList.add('hidden');
-          quizGrid.classList.remove('hidden');
-        });
-        card.append(title, count, open);
-        grid.append(card);
+        const option = document.createElement('option');
+        option.value = course; option.textContent = course;
+        courseSelect.append(option);
       });
+      quizSelect.disabled = true;
+      quizSelect.replaceChildren();
+      startQuiz.disabled = true;
+      selectedQuiz = null;
     }
 
-    function renderQuizGrid(course) {
-      const cards = document.getElementById('quizCards');
-      const back = document.getElementById('backToCourses');
-      if (!cards) return;
-      cards.replaceChildren();
+    function renderQuizSelect(course) {
+      if (!quizSelect) return;
+      quizSelect.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = ''; placeholder.textContent = '— Select a quiz —'; placeholder.disabled = true; placeholder.selected = true;
+      quizSelect.append(placeholder);
       const quizzes = quizzesByCourse.get(course) || [];
-      if (quizzes.length === 0) {
-        cards.innerHTML = '<p class="muted small">No quizzes in this course.</p>';
-        return;
-      }
       quizzes.forEach((q) => {
-        const card = document.createElement('article');
-        card.className = 'quiz-card' + (selectedQuiz && selectedQuiz.file === q.file ? ' selected' : '');
-        const title = document.createElement('h3');
-        title.textContent = q.quiz;
-        const meta = document.createElement('p');
-        meta.className = 'muted small';
-        meta.textContent = `${q.questionCount || 0} question${q.questionCount === 1 ? '' : 's'} · ${q.file.split('/').pop()}`;
-        const pick = document.createElement('button');
-        pick.type = 'button';
-        pick.className = 'btn primary';
-        pick.textContent = 'Start';
-        pick.addEventListener('click', () => {
-          selectedQuiz = { file: q.file, courseSlug: q.courseSlug, quizSlug: q.quizSlug };
-          [...cards.children].forEach((c) => c.classList.remove('selected'));
-          card.classList.add('selected');
-          startQuiz.disabled = false;
-        });
-        card.append(title, meta, pick);
-        cards.append(card);
+        const option = document.createElement('option');
+        option.value = q.file;
+        option.textContent = `${q.quiz} (${q.questionCount || 0} questions)`;
+        option.dataset.courseSlug = q.courseSlug;
+        option.dataset.quizSlug = q.quizSlug;
+        quizSelect.append(option);
       });
-      if (back) {
-        back.onclick = () => {
-          document.getElementById('quizGrid').classList.add('hidden');
-          document.getElementById('courseGrid').classList.remove('hidden');
-        };
-      }
-      startQuiz.disabled = !selectedQuiz;
+      quizSelect.disabled = quizzes.length === 0;
+      startQuiz.disabled = true;
+      selectedQuiz = null;
     }
 
     async function startSelectedQuiz() {
@@ -443,9 +390,18 @@
       startQuiz.disabled = true;
       startQuiz.textContent = 'Loading…';
       clearStatus();
-      const bankUrl = `https://raw.githubusercontent.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${encodeURIComponent(config.branch)}/${encodeURIComponent(selectedQuiz.file)}`;
+      const bankPath = selectedQuiz.file.startsWith('quiz-banks/') ? selectedQuiz.file : `quiz-banks/${selectedQuiz.file}`;
+      const bankUrl = new URL(bankPath, document.baseURI).href;
       try {
-        const response = await fetch(bankUrl, { cache: 'no-store' });
+        let response;
+        try {
+          response = await fetch(bankUrl, { cache: 'no-store' });
+        } catch (error) {
+          response = null;
+        }
+        if (!response || !response.ok) {
+          response = await fetch(`https://raw.githubusercontent.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${encodeURIComponent(config.branch)}/${encodeURIComponent(selectedQuiz.file)}`, { cache: 'no-store' });
+        }
         if (!response.ok) throw new Error(`Could not load question bank (${response.status}).`);
         const html = await response.text();
         const parsed = QuizEngine.parseHtmlString(html, 'html');
@@ -467,13 +423,20 @@
     if (startQuiz) startQuiz.addEventListener('click', startSelectedQuiz);
     if (refreshQuizList) refreshQuizList.addEventListener('click', loadQuizList);
 
-    updateRepoHint();
     loadQuizList();
+
+    if (courseSelect) courseSelect.addEventListener('change', () => renderQuizSelect(courseSelect.value));
+    if (quizSelect) quizSelect.addEventListener('change', () => {
+      const option = quizSelect.options[quizSelect.selectedIndex];
+      selectedQuiz = option.value ? { file: option.value, courseSlug: option.dataset.courseSlug || '', quizSlug: option.dataset.quizSlug || '' } : null;
+      startQuiz.disabled = !selectedQuiz;
+      clearStatus();
+    });
 
     if (document.getElementById('newUpload')) {
       document.getElementById('newUpload').addEventListener('click', () => {
         showScreen('selector');
-        renderCourseGrid();
+        renderCourseSelect();
         startQuiz.disabled = true;
         selectedQuiz = null;
         clearStatus();

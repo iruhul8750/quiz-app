@@ -6,9 +6,15 @@
    ========================================================================== */
 'use strict';
 
-// ---- GitHub config (stored in localStorage) ----
+// ---- GitHub config (repo/owner/branch hardcoded; PAT not committed) ----
 const STORAGE_CONFIG = 'quizArena.admin.config.v1';
-let config = { owner: '', repo: '', branch: 'main', token: '', manifestPath: 'quizzes/manifest.json', quizzesDir: 'quizzes' };
+let config = {
+  owner: 'iruhul8750',
+  repo: 'quiz-app',
+  branch: 'main',
+  manifestPath: 'quiz-banks/manifest.json',
+  quizzesDir: 'quiz-banks'
+};
 
 function loadConfig() {
   try {
@@ -210,9 +216,8 @@ function buildBankHtml(questions, fileName, sourceName) {
 const adminDom = {};
 function cacheAdminDom() {
   const ids = [
-    'configOwner', 'configRepo', 'configBranch', 'configToken', 'configSave',
-    'configStatus', 'configSection',
-    'courseInput', 'quizInput', 'fileInput', 'uploadBtn', 'uploadStatus',
+    'configStatus',
+    'courseInput', 'quizInput', 'tokenInput', 'fileInput', 'uploadBtn', 'uploadStatus',
     'quizList', 'refreshList', 'manifestStatus'
   ];
   ids.forEach((id) => { adminDom[id] = document.getElementById(id); }
@@ -273,11 +278,15 @@ async function handleUpload() {
   const file = adminDom.fileInput && adminDom.fileInput.files && adminDom.fileInput.files[0];
   const course = (adminDom.courseInput && adminDom.courseInput.value.trim()) || '';
   const quiz = (adminDom.quizInput && adminDom.quizInput.value.trim()) || '';
+  const token = (adminDom.tokenInput && adminDom.tokenInput.value.trim()) || config.token || '';
   if (!file) { setUploadStatus('Please choose a file.', true); return; }
   if (!course || !quiz) { setUploadStatus('Please enter both course and quiz name.', true); return; }
+  if (!token) { setUploadStatus('Please enter your GitHub personal access token.', true); return; }
   try {
     setUploadStatus('Parsing question file…', false);
     adminDom.uploadBtn.disabled = true;
+    config.token = token;
+    saveConfig();
     const result = await convertFileToQuestions(file);
     if (!result.questions || result.questions.length === 0) {
       throw new Error(result.warnings && result.warnings[0] ? result.warnings[0] : 'No valid questions found.');
@@ -307,13 +316,20 @@ async function handleUpload() {
 function initAdmin() {
   cacheAdminDom();
   loadConfig();
-  if (adminDom.configOwner) adminDom.configOwner.value = config.owner;
-  if (adminDom.configRepo) adminDom.configRepo.value = config.repo;
-  if (adminDom.configBranch) adminDom.configBranch.value = config.branch;
-  if (adminDom.configToken) adminDom.configToken.value = config.token;
-  const bind = (el, key) => { if (el) el.addEventListener('input', () => { config[key] = el.value.trim(); saveConfig(); }); };
-  bind(adminDom.configOwner, 'owner'); bind(adminDom.configRepo, 'repo'); bind(adminDom.configBranch, 'branch'); bind(adminDom.configToken, 'token');
-  if (adminDom.configSave) adminDom.configSave.addEventListener('click', () => { saveConfig(); setConfigStatus('Configuration saved.'); setTimeout(() => { adminDom.configStatus.hidden = true; }, 2000); });
+  if (adminDom.tokenInput) {
+    adminDom.tokenInput.value = config.token || '';
+    adminDom.tokenInput.addEventListener('input', () => {
+      config.token = adminDom.tokenInput.value.trim();
+      saveConfig();
+    });
+  }
+  if (!config.owner || !config.repo) {
+    const errEl = adminDom.configStatus;
+    if (errEl) { errEl.textContent = 'Admin credentials not configured.'; errEl.hidden = false; errEl.className = 'alert error'; }
+  } else if (!config.token) {
+    const errEl = adminDom.configStatus;
+    if (errEl) { errEl.textContent = 'Enter your GitHub PAT above to enable publishing.'; errEl.hidden = false; errEl.className = 'alert error'; }
+  }
   if (adminDom.uploadBtn) adminDom.uploadBtn.addEventListener('click', handleUpload);
   if (adminDom.refreshList) adminDom.refreshList.addEventListener('click', refreshQuizList);
   refreshQuizList();

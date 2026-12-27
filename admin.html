@@ -29,62 +29,35 @@
     <section class="screen" id="screen-admin">
       <div class="wrap admin-wrap">
 
-        <!-- GitHub configuration -->
-        <section class="card admin-card" aria-labelledby="configHeading">
+        <!-- Publish a question bank -->
+        <section class="card admin-card" aria-labelledby="uploadHeading">
           <div class="card-heading">
             <span class="step-number" aria-hidden="true">1</span>
             <div>
-              <h3 id="configHeading">GitHub repository</h3>
-              <p class="muted">Question banks are published to your GitHub repo via the REST API using a personal access token (PAT).</p>
-            </div>
-          </div>
-          <div class="config-grid">
-            <div class="field">
-              <label>Repository owner</label>
-              <input id="configOwner" type="text" placeholder="your-github-username">
-            </div>
-            <div class="field">
-              <label>Repository name</label>
-              <input id="configRepo" type="text" placeholder="quiz-banks">
-            </div>
-            <div class="field">
-              <label>Branch</label>
-              <input id="configBranch" type="text" placeholder="main">
-            </div>
-            <div class="field">
-              <label>Personal access token</label>
-              <input id="configToken" type="password" placeholder="ghp_… (repo scope)">
-              <span class="muted small">Stored in browser localStorage only.</span>
-            </div>
-          </div>
-          <div class="config-actions">
-            <button id="configSave" class="btn primary" type="button">Save configuration</button>
-            <div id="configStatus" class="alert" hidden></div>
-          </div>
-        </section>
-
-        <!-- Upload form -->
-        <section class="card admin-card" aria-labelledby="uploadHeading">
-          <div class="card-heading">
-            <span class="step-number" aria-hidden="true">2</span>
-            <div>
               <h3 id="uploadHeading">Publish a question bank</h3>
-              <p class="muted">Upload a PDF, DOCX, or HTML file. It is converted to a question bank and saved as an HTML file in your repo.</p>
+              <p class="muted">Upload a PDF, DOCX, or HTML file. It is converted and saved to your repo under <code>quiz-banks/&lt;course&gt;/&lt;quiz&gt;.html</code>.</p>
             </div>
           </div>
           <div class="upload-form">
-            <div class="field">
-              <label>Course</label>
-              <input id="courseInput" type="text" placeholder="e.g. Computer Science">
+            <div class="field-row">
+              <div class="field">
+                <label>Course</label>
+                <input id="courseInput" type="text" placeholder="e.g. Computer Science">
+              </div>
+              <div class="field">
+                <label>Quiz name</label>
+                <input id="quizInput" type="text" placeholder="e.g. Midterm 2026">
+              </div>
             </div>
-            <div class="field">
-              <label>Quiz name</label>
-              <input id="quizInput" type="text" placeholder="e.g. Midterm 2026">
+            <div class="field field-full">
+              <label>GitHub personal access token (repo scope, stored in browser only)</label>
+              <input id="tokenInput" type="password" placeholder="ghp_…">
+              <span class="muted small">Not saved to the repo; kept in your browser's localStorage.</span>
             </div>
-            <div class="field">
+            <div class="field field-full">
               <label>Question file</label>
               <input id="fileInput" type="file" accept=".pdf,.docx,.html,.htm,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-              <span class="muted small">PDF, DOCX, or HTML (1–100 questions).</span>
+              <span class="muted small">PDF, DOCX, or HTML — 1–100 questions.</span>
             </div>
             <div class="field field-full">
               <button id="uploadBtn" class="btn primary" type="button">Publish to GitHub</button>
@@ -96,7 +69,7 @@
         <!-- Published quizzes -->
         <section class="card admin-card" aria-labelledby="listHeading">
           <div class="card-heading">
-            <span class="step-number" aria-hidden="true">3</span>
+            <span class="step-number" aria-hidden="true">2</span>
             <div>
               <h3 id="listHeading">Published quizzes</h3>
               <p class="muted">These appear on the public quiz page under their course.</p>

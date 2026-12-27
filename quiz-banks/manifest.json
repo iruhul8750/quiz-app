@@ -1,0 +1,31 @@
+{
+  "quizzes": [
+    {
+      "course": "Sample",
+      "courseSlug": "sample",
+      "quiz": "Sample Quiz",
+      "quizSlug": "sample-quiz",
+      "file": "quiz-banks/Sample/Sample Quiz.html",
+      "questionCount": 6,
+      "updatedAt": "2026-12-27T11:10:29.773Z"
+    },
+    {
+      "course": "Sample",
+      "courseSlug": "sample",
+      "quiz": "Big Quiz",
+      "quizSlug": "big-quiz",
+      "file": "quiz-banks/Sample/Big Quiz.html",
+      "questionCount": 125,
+      "updatedAt": "2026-12-27T11:10:29.775Z"
+    },
+    {
+      "course": "Sample",
+      "courseSlug": "sample",
+      "quiz": "Mixed Quiz",
+      "quizSlug": "mixed-quiz",
+      "file": "quiz-banks/Sample/Mixed Quiz.html",
+      "questionCount": 1,
+      "updatedAt": "2026-12-27T11:10:29.775Z"
+    }
+  ]
+}
