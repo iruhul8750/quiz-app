@@ -7,7 +7,7 @@
       "quizSlug": "big-quiz",
       "file": "quiz-banks/Sample/Big Quiz.html",
       "questionCount": 125,
-      "updatedAt": "2026-12-27T14:56:05.692Z"
+      "updatedAt": "2026-12-27T15:15:40.425Z"
     },
     {
       "course": "Sample",
@@ -16,7 +16,7 @@
       "quizSlug": "mixed-quiz",
       "file": "quiz-banks/Sample/Mixed Quiz.html",
       "questionCount": 1,
-      "updatedAt": "2026-12-27T14:56:06.504Z"
+      "updatedAt": "2026-12-27T15:15:40.806Z"
     },
     {
       "course": "Sample",
@@ -25,7 +25,16 @@
       "quizSlug": "sample-quiz",
       "file": "quiz-banks/Sample/Sample Quiz.html",
       "questionCount": 6,
-      "updatedAt": "2026-12-27T14:56:07.142Z"
+      "updatedAt": "2026-12-27T15:15:41.210Z"
+    },
+    {
+      "course": "CCEOP- Computer Essentials and Office Productivity",
+      "courseSlug": "cceop-computer-essentials-and-office-productivity",
+      "quiz": "Module 1 - Digital Literacy",
+      "quizSlug": "module-1-digital-literacy",
+      "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-1-digital-literacy.html",
+      "questionCount": 41,
+      "updatedAt": "2026-12-27T15:15:42.402Z"
     },
     {
       "course": "cceop-computer-essentials-office-productivity",
@@ -34,7 +43,7 @@
       "quizSlug": "module-1-digital-literacy",
       "file": "quiz-banks/cceop-computer-essentials-office-productivity/module-1-digital-literacy.html",
       "questionCount": 50,
-      "updatedAt": "2026-12-27T14:56:08.619Z"
+      "updatedAt": "2026-12-27T15:15:43.289Z"
     }
   ]
 }
