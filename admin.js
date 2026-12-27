@@ -27,6 +27,20 @@ function saveConfig() {
   try { localStorage.setItem(STORAGE_CONFIG, JSON.stringify(config)); } catch (error) {}
 }
 
+const ADMIN_STORAGE_SETTINGS = 'quizArena.settings.v1';
+function loadQuizSettings() {
+  try {
+    const raw = localStorage.getItem(ADMIN_STORAGE_SETTINGS);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return { sound: parsed.sound !== false, keepTimeOnPass: parsed.keepTimeOnPass === true, timerMode: parsed.timerMode === 'auto' ? 'auto' : 'manual' };
+  } catch (error) {
+    return { sound: true, keepTimeOnPass: false, timerMode: 'manual' };
+  }
+}
+function saveQuizSettings(next) {
+  try { localStorage.setItem(ADMIN_STORAGE_SETTINGS, JSON.stringify(next)); } catch (error) {}
+}
+
 function slugify(text) {
   return String(text || '')
     .toLowerCase()
@@ -248,7 +262,8 @@ function cacheAdminDom() {
   const ids = [
     'configStatus',
     'courseInput', 'quizInput', 'tokenInput', 'fileInput', 'uploadBtn', 'uploadStatus',
-    'quizList', 'refreshList', 'rebuildManifest', 'manifestStatus'
+    'quizList', 'refreshList', 'rebuildManifest', 'manifestStatus',
+    'timerModeManual', 'timerModeAuto', 'keepTimeToggleAdmin', 'soundToggleAdmin'
   ];
   ids.forEach((id) => { adminDom[id] = document.getElementById(id); }
   );
@@ -371,6 +386,33 @@ function initAdmin() {
   }
   if (adminDom.uploadBtn) adminDom.uploadBtn.addEventListener('click', handleUpload);
   if (adminDom.refreshList) adminDom.refreshList.addEventListener('click', refreshQuizList);
+  const quizSettings = loadQuizSettings();
+  if (adminDom.timerModeManual) {
+    adminDom.timerModeManual.checked = quizSettings.timerMode === 'manual';
+    adminDom.timerModeManual.addEventListener('change', () => {
+      if (adminDom.timerModeManual.checked) { quizSettings.timerMode = 'manual'; saveQuizSettings(quizSettings); }
+    });
+  }
+  if (adminDom.timerModeAuto) {
+    adminDom.timerModeAuto.checked = quizSettings.timerMode === 'auto';
+    adminDom.timerModeAuto.addEventListener('change', () => {
+      if (adminDom.timerModeAuto.checked) { quizSettings.timerMode = 'auto'; saveQuizSettings(quizSettings); }
+    });
+  }
+  if (adminDom.keepTimeToggleAdmin) {
+    adminDom.keepTimeToggleAdmin.checked = quizSettings.keepTimeOnPass === true;
+    adminDom.keepTimeToggleAdmin.addEventListener('change', () => {
+      quizSettings.keepTimeOnPass = adminDom.keepTimeToggleAdmin.checked;
+      saveQuizSettings(quizSettings);
+    });
+  }
+  if (adminDom.soundToggleAdmin) {
+    adminDom.soundToggleAdmin.checked = quizSettings.sound !== false;
+    adminDom.soundToggleAdmin.addEventListener('change', () => {
+      quizSettings.sound = adminDom.soundToggleAdmin.checked;
+      saveQuizSettings(quizSettings);
+    });
+  }
   if (adminDom.rebuildManifest) adminDom.rebuildManifest.addEventListener('click', async () => {
     try {
       setUploadStatus('Rebuilding manifest from files…', false);

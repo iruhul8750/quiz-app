@@ -17,7 +17,7 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const MAX_WARNINGS = 100;
 const TICK_INTERVAL_MS = 200;
-const DEFAULT_SETTINGS = { sound: true, keepTimeOnPass: false };
+const DEFAULT_SETTINGS = { sound: true, keepTimeOnPass: false, timerMode: 'manual' };
 
 // ---- State ----
 const dom = {};
@@ -101,7 +101,7 @@ function loadSettings() {
     const raw = localStorage.getItem(STORAGE_SETTINGS);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
-    return { sound: parsed.sound !== false, keepTimeOnPass: parsed.keepTimeOnPass === true };
+    return { sound: parsed.sound !== false, keepTimeOnPass: parsed.keepTimeOnPass === true, timerMode: parsed.timerMode === 'auto' ? 'auto' : 'manual' };
   } catch (error) {
     return { ...DEFAULT_SETTINGS };
   }
@@ -491,9 +491,10 @@ function presentQuestionAt(index, startingTeam = TEAMS[index % TEAMS.length]) {
     selectedIndex: null, wrongGuesses: [],
     status: 'answering', points: 0, correct: false, revealed: false,
     timeRemainingMs: TIMER_SECONDS * 1000, savedAt: Date.now(),
-    timerStarted: false
+    timerStarted: settings.timerMode === 'auto'
   };
   renderQuiz();
+  if (settings.timerMode === 'auto') startTimer(TIMER_SECONDS * 1000);
   saveState();
 }
 
@@ -597,7 +598,7 @@ function renderHostControls() {
   if (dom.passButton) dom.passButton.disabled = done;
   if (dom.revealButton) dom.revealButton.disabled = done;
   if (dom.startTimerButton) {
-    const showStart = current.status === 'answering' && !current.timerStarted;
+    const showStart = settings.timerMode === 'manual' && current.status === 'answering' && !current.timerStarted;
     dom.startTimerButton.hidden = !showStart;
     dom.startTimerButton.disabled = done;
   }
@@ -715,13 +716,14 @@ function handleTimeUp() {
   if (!appState || !appState.current) return;
   const current = appState.current;
   if (current.status !== 'answering') return;
-  stopTimer(); current.timerStarted = false; current.timeRemainingMs = 0;
+  stopTimer(); current.timerStarted = settings.timerMode === 'auto'; current.timeRemainingMs = 0;
   const next = nextTeam(current.activeTeam);
   current.passedTo = next; current.activeTeam = next;
   current.passCount += 1;
   current.timeRemainingMs = TIMER_SECONDS * 1000;
   current.status = 'answering';
-  renderQuiz(); saveState(); playBuzzer(); showToast(`Time's up. Passed to ${TEAM_NAMES[next]}. Start the timer for the next team.`);
+  if (settings.timerMode === 'auto') { current.savedAt = Date.now(); startTimer(TIMER_SECONDS * 1000); }
+  renderQuiz(); saveState(); playBuzzer(); showToast(`Time's up. Passed to ${TEAM_NAMES[next]}.`);
 }
 
 function selectOption(index) {
@@ -764,8 +766,10 @@ function selectOption(index) {
   current.passedTo = next; current.activeTeam = next;
   current.passCount += 1;
   current.status = 'answering';
+  current.timerStarted = settings.timerMode === 'auto';
+  if (settings.timerMode === 'auto') { current.savedAt = Date.now(); startTimer(current.timeRemainingMs || TIMER_SECONDS * 1000); }
   renderQuiz(); saveState(); playPassTone();
-  showToast(`Wrong answer marked. Passed to ${TEAM_NAMES[next]}. Start the timer for the next team.`);
+  showToast(settings.timerMode === 'auto' ? `Wrong answer marked. Passed to ${TEAM_NAMES[next]}.` : `Wrong answer marked. Passed to ${TEAM_NAMES[next]}. Start the timer for the next team.`);
 }
 
 function revealAnswer() {

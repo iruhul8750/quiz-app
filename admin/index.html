@@ -66,6 +66,41 @@
           </div>
         </section>
 
+        <!-- Quiz settings -->
+        <section class="card admin-card" aria-labelledby="settingsHeading">
+          <div class="card-heading">
+            <span class="step-number" aria-hidden="true">0</span>
+            <div>
+              <h3 id="settingsHeading">Quiz settings</h3>
+              <p class="muted">These apply to new quiz sessions on the public page.</p>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field field-full">
+              <label>Timer mode</label>
+              <div class="segmented" role="radiogroup" aria-label="Timer mode">
+                <label><input id="timerModeManual" type="radio" name="timerMode" value="manual"><span>Manual click</span></label>
+                <label><input id="timerModeAuto" type="radio" name="timerMode" value="auto"><span>Auto start</span></label>
+              </div>
+              <span class="muted small">Manual: the host presses Start Timer for each question. Auto: the timer starts as soon as a question appears and passes onward automatically.</span>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label class="switch-row" for="keepTimeToggleAdmin">
+                <input id="keepTimeToggleAdmin" type="checkbox">
+                <span>Keep remaining time on pass</span>
+              </label>
+            </div>
+            <div class="field">
+              <label class="switch-row" for="soundToggleAdmin">
+                <input id="soundToggleAdmin" type="checkbox">
+                <span>Sound effects</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
         <!-- Published quizzes -->
         <section class="card admin-card" aria-labelledby="listHeading">
           <div class="card-heading">

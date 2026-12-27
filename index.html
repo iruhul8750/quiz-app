@@ -118,30 +118,25 @@
           </div>
         </div>
 
-        <div class="quiz-statusbar">
-          <div class="counter-block">
-            <div class="counter-label">
-              Question <strong id="questionCounter">1</strong> of <span id="questionTotal">40</span>
-            </div>
-            <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quizProgress">
-              <div id="quizProgressBar" class="progress-fill"></div>
-            </div>
-          </div>
-
-          <div id="timerBox" class="timer-box">
-            <div class="timer-top">
-              <span>Time left</span>
-              <span id="timerMode">Answer</span>
-            </div>
-            <div id="timerText" class="timer-text" role="timer" aria-live="off">30</div>
-            <div class="timer-track large"><div id="timerBar" class="timer-fill"></div></div>
-            <div id="timerHint" class="timer-hint">30 seconds to answer</div>
-          </div>
-        </div>
-
         <div id="timeUpBanner" class="time-up-banner" role="alert" hidden></div>
 
-        <div id="teamCardsTop" class="team-cards team-cards-horizontal" aria-label="Live scoreboard"></div>
+        <div class="quiz-top-banner">
+          <div class="banner-circle counter-circle" aria-label="Question counter">
+            <span id="questionCounter">1</span>
+            <span class="banner-sep">/</span>
+            <span id="questionTotal">40</span>
+          </div>
+          <div id="teamCardsTop" class="team-cards team-cards-horizontal" aria-label="Live scoreboard"></div>
+          <div id="timerBox" class="banner-circle timer-circle" aria-label="Timer">
+            <div id="timerText" class="timer-text" role="timer" aria-live="off">30</div>
+            <span id="timerMode" class="timer-mode" hidden>Answer</span>
+            <span id="timerHint" class="timer-hint" hidden>30 seconds to answer</span>
+            <div id="timerBar" class="timer-track"><div class="timer-fill"></div></div>
+          </div>
+        </div>
+        <div id="quizProgress" class="progress-track quiz-progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="quizProgressBar" class="progress-fill"></div>
+        </div>
 
         <div class="quiz-layout">
           <section class="question-stage card" aria-label="Current question">
