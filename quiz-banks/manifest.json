@@ -7,7 +7,7 @@
       "quizSlug": "module-1-digital-literacy",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-1-digital-literacy.html",
       "questionCount": 41,
-      "updatedAt": "2026-12-28T15:25:33.794Z"
+      "updatedAt": "2026-12-28T15:32:43.410Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
@@ -16,7 +16,7 @@
       "quizSlug": "module-2-information-at-the-touch-of-a-button",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-2-information-at-the-touch-of-a-button.html",
       "questionCount": 30,
-      "updatedAt": "2026-12-28T15:25:34.144Z"
+      "updatedAt": "2026-12-28T15:32:43.765Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
@@ -25,7 +25,7 @@
       "quizSlug": "module-3-connected-world-part-i",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-3-connected-world-part-i.html",
       "questionCount": 30,
-      "updatedAt": "2026-12-28T15:25:34.605Z"
+      "updatedAt": "2026-12-28T15:32:44.203Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
@@ -34,16 +34,7 @@
       "quizSlug": "module-3-connected-world-part-ii",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-3-connected-world-part-ii.html",
       "questionCount": 30,
-      "updatedAt": "2026-12-28T15:25:35.087Z"
-    },
-    {
-      "course": "CCEOP- Computer Essentials and Office Productivity",
-      "courseSlug": "cceop-computer-essentials-and-office-productivity",
-      "quiz": "Module 4 â Buying and Selling Online",
-      "quizSlug": "module-4-buying-and-selling-online",
-      "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-4-buying-and-selling-online.html",
-      "questionCount": 50,
-      "updatedAt": "2026-12-28T15:25:35.624Z"
+      "updatedAt": "2026-12-28T15:32:44.685Z"
     }
   ]
 }
