@@ -2910,3 +2910,12 @@ body { padding-bottom: 90px; }
 /* Admin button hints */
 .button-hints { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .button-hints .hint { font-size: 0.75rem; color: #6b7280; line-height: 1.4; }
+
+
+/* Dropdown scroll for long lists (public page) */
+select { overflow-y: auto; }
+select option { padding: 8px 10px; }
+
+/* Cursor pointer on dropdown/interactive fields */
+select, input[list], button { cursor: pointer; }
+input[list]:hover { cursor: pointer; }
