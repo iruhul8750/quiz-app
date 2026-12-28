@@ -445,6 +445,12 @@ async function handleUpload() {
     }
     setUploadStatus(`Published "${course} / ${quiz}" with ${result.questions.length} questions.`, false);
     adminDom.fileInput.value = '';
+    // Auto-rebuild manifest from files right after upload so newly published quiz appears immediately.
+    try {
+      await rebuildManifest();
+    } catch (rebuildError) {
+      setUploadStatus(`Published, but manifest auto-rebuild failed: ${rebuildError.message}. Use “Rebuild manifest from files”.`, true);
+    }
     await refreshQuizList();
   } catch (error) {
     setUploadStatus(error.message || 'Upload failed.', true);

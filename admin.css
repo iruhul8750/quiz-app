@@ -818,3 +818,9 @@ input::-webkit-calendar-picker-indicator { cursor: pointer; }
 
 /* Ensure dropdown opens centered under field - datalist is browser-controlled but set width */
 select { width: 100%; box-sizing: border-box; }
+
+
+/* Constrain admin panels so quiz list scrolls instead of hiding under footer */
+.admin-panel-left { max-height: calc(100vh - 160px); overflow: hidden; display: flex; flex-direction: column; }
+.admin-card { overflow: hidden; display: flex; flex-direction: column; }
+#quizList.quiz-list-scroll { flex: 1 1 auto; min-height: 0; }
