@@ -7,7 +7,7 @@
       "quizSlug": "module-1-digital-literacy",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-1-digital-literacy.html",
       "questionCount": 41,
-      "updatedAt": "2026-12-28T16:06:35.643Z"
+      "updatedAt": "2026-12-28T16:27:49.157Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
@@ -16,7 +16,7 @@
       "quizSlug": "module-2-information-at-the-touch-of-a-button",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-2-information-at-the-touch-of-a-button.html",
       "questionCount": 30,
-      "updatedAt": "2026-12-28T16:06:36.108Z"
+      "updatedAt": "2026-12-28T16:27:49.574Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
@@ -25,7 +25,7 @@
       "quizSlug": "module-3-connected-world-part-i",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-3-connected-world-part-i.html",
       "questionCount": 30,
-      "updatedAt": "2026-12-28T16:06:36.587Z"
+      "updatedAt": "2026-12-28T16:27:50.020Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
@@ -34,7 +34,7 @@
       "quizSlug": "module-3-connected-world-part-ii",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-3-connected-world-part-ii.html",
       "questionCount": 30,
-      "updatedAt": "2026-12-28T16:06:37.067Z"
+      "updatedAt": "2026-12-28T16:27:50.502Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
@@ -43,7 +43,7 @@
       "quizSlug": "module-4-buying-and-selling-online",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-4-buying-and-selling-online.html",
       "questionCount": 50,
-      "updatedAt": "2026-12-28T16:06:37.552Z"
+      "updatedAt": "2026-12-28T16:27:50.864Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
@@ -52,7 +52,16 @@
       "quizSlug": "module-5-staying-safe-from-threats-and-antivirus",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-5-staying-safe-from-threats-and-antivirus.html",
       "questionCount": 50,
-      "updatedAt": "2026-12-28T16:06:38.077Z"
+      "updatedAt": "2026-12-28T16:27:51.240Z"
+    },
+    {
+      "course": "CCEOP- Computer Essentials and Office Productivity",
+      "courseSlug": "cceop-computer-essentials-and-office-productivity",
+      "quiz": "Module 6 - Introduction to Computers",
+      "quizSlug": "module-6-introduction-to-computers",
+      "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-6-introduction-to-computers.html",
+      "questionCount": 50,
+      "updatedAt": "2026-12-28T16:27:51.648Z"
     }
   ]
 }
