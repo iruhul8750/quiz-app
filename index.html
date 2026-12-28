@@ -434,6 +434,16 @@
         clearStatus();
       });
     }
+
+    // Expose refresh so quiz.js can re-fetch manifest whenever the selector screen is shown.
+    window.refreshPublicQuizList = loadQuizList;
+
+    // Refresh quiz list when returning to this tab, in case admin published a new quiz elsewhere.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && document.getElementById('screen-selector') && !document.getElementById('screen-selector').hidden) {
+        loadQuizList();
+      }
+    });
   })();
   </script>
 </body>

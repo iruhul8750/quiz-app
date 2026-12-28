@@ -157,6 +157,7 @@ function showScreen(name) {
   window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   target.setAttribute('tabindex', '-1');
   target.focus({ preventScroll: true });
+  if (name === 'selector') { window.refreshPublicQuizList?.(); }
 }
 
 // ---- Settings UI ----
