@@ -373,10 +373,33 @@ function populateCourseList(manifest) {
 async function refreshQuizList() {
   try {
     const manifest = await loadDisplayManifest();
-     renderQuizList(manifest);
-     renderBankFiles(manifest);
-     populateCourseList(manifest);
-    if (adminDom.manifestStatus) { adminDom.manifestStatus.textContent = `Manifest loaded: ${manifest.quizzes.length} quizzes.`; adminDom.manifestStatus.hidden = false; }
+    renderQuizList(manifest);
+    renderBankFiles(manifest);
+    populateCourseList(manifest);
+    if (adminDom.manifestStatus) {
+      adminDom.manifestStatus.textContent = `Manifest loaded: ${manifest.quizzes.length} quizzes.`;
+      adminDom.manifestStatus.hidden = false;
+      adminDom.manifestStatus.className = 'muted small';
+    }
+    // Auto-detect stale manifest: compare file listings on GitHub with manifest entries
+    if (config.token && config.owner && config.repo) {
+      try {
+        const dirs = await listDirectory(config.quizzesDir);
+        let htmlFileCount = 0;
+        for (const dir of dirs) {
+          if (dir.type !== 'dir') continue;
+          const files = await listDirectory(`${config.quizzesDir}/${dir.name}`);
+          htmlFileCount += files.filter((f) => f.name.toLowerCase().endsWith('.html')).length;
+        }
+        if (htmlFileCount !== manifest.quizzes.length) {
+          if (adminDom.manifestStatus) {
+            adminDom.manifestStatus.textContent = `⚠️ Manifest may be stale (${htmlFileCount} files vs ${manifest.quizzes.length} entries). Click “Rebuild manifest from files” to sync.`;
+            adminDom.manifestStatus.hidden = false;
+            adminDom.manifestStatus.className = 'muted small';
+          }
+        }
+      } catch (error) {}
+    }
   } catch (error) {
     if (adminDom.manifestStatus) { adminDom.manifestStatus.textContent = `Could not load manifest: ${error.message}`; adminDom.manifestStatus.hidden = false; adminDom.manifestStatus.className = 'alert error'; }
   }

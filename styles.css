@@ -2894,3 +2894,16 @@ body { padding-bottom: 90px; }
 .info-card { padding: 16px; text-align: left; }
 .info-card p { text-align: left; }
 .info-card .muted.small { text-align: left; line-height: 1.6; }
+
+/* Mobile: stack team cards horizontally on small screens */
+@media (max-width: 640px) {
+  .team-cards-horizontal { flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .team-cards-horizontal .team-card { min-width: auto; width: 44%; max-width: 48%; }
+  .team-card .team-name { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .team-card .team-score { font-size: 0.9rem; }
+  .team-card .score-tools button { padding: 4px 8px; font-size: 0.8rem; }
+}
+
+/* Admin button hints */
+.button-hints { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.button-hints .hint { font-size: 0.75rem; color: #6b7280; line-height: 1.4; }
