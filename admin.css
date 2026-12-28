@@ -817,6 +817,7 @@ body { padding-bottom: 110px; }
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
+  margin-bottom: 40px;
 }
 #quizList.quiz-list-scroll {
   flex: 1 1 auto;
