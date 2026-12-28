@@ -7,16 +7,25 @@
       "quizSlug": "module-1-digital-literacy",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-1-digital-literacy.html",
       "questionCount": 41,
-      "updatedAt": "2026-12-27T15:49:09.825Z"
+      "updatedAt": "2026-12-28T14:39:57.176Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
       "courseSlug": "cceop-computer-essentials-and-office-productivity",
       "quiz": "Module 2 - Digital Devices Around Us",
-      "quizSlug": "module-2-digital-devices-around-us",
-      "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-2-digital-devices-around-us.html",
+      "quizSlug": "module-2-information-at-the-touch-of-a-button-us",
+      "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-2- Information-at-the-Touch-of-a-Button-us.html",
       "questionCount": 30,
-      "updatedAt": "2026-12-27T15:49:10.365Z"
+      "updatedAt": "2026-12-28T14:39:58.206Z"
+    },
+    {
+      "course": "CCEOP- Computer Essentials and Office Productivity",
+      "courseSlug": "cceop-computer-essentials-and-office-productivity",
+      "quiz": "Module 3 - Connected World",
+      "quizSlug": "module-3-connected-world",
+      "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-3-connected-world.html",
+      "questionCount": 30,
+      "updatedAt": "2026-12-28T14:39:58.618Z"
     }
   ]
 }
