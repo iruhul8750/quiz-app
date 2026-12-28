@@ -2897,11 +2897,14 @@ body { padding-bottom: 90px; }
 
 /* Mobile: stack team cards horizontally on small screens */
 @media (max-width: 640px) {
-  .team-cards-horizontal { flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .team-cards-horizontal .team-card { min-width: auto; width: 44%; max-width: 48%; }
-  .team-card .team-name { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .team-card .team-score { font-size: 0.9rem; }
-  .team-card .score-tools button { padding: 4px 8px; font-size: 0.8rem; }
+  .team-cards-horizontal { flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .team-cards-horizontal .team-card { min-width: auto; width: 39%; max-width: 44%; padding: 6px 8px; }
+  .team-card .team-identity { padding: 2px 4px; }
+  .team-card .team-name { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .team-card .team-meta { font-size: 0.65rem; }
+  .team-card .team-score { font-size: 0.8rem; }
+  .team-card .score-tools button { padding: 2px 6px; font-size: 0.7rem; min-width: 24px; }
+  .turn-pill { font-size: 0.6rem; padding: 1px 4px; }
 }
 
 /* Admin button hints */
