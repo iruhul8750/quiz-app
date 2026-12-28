@@ -191,6 +191,27 @@ function setSoundEnabled(enabled) {
   if (settings.sound) { ensureAudio(); playTone(760, 0.06, 'sine', 0.025); }
 }
 
+function getSavedState() {
+  try { const raw = localStorage.getItem(STORAGE_GAME); return raw ? JSON.parse(raw) : null; } catch (error) { return null; }
+}
+
+function updateLastResultsButton() {
+  const btn = document.getElementById('lastQuizResult');
+  if (!btn) return;
+  const saved = getSavedState();
+  const hasResults = saved && saved.phase === 'results';
+  btn.hidden = !hasResults;
+  btn.style.display = hasResults ? 'inline-block' : 'none';
+}
+
+function showLastResults() {
+  const saved = getSavedState();
+  if (!saved || saved.phase !== 'results') return;
+  appState = saved;
+  renderResults();
+  showScreen('results');
+}
+
 // ---- Parsing ----
 async function ensureMammoth() {
   if (window.mammoth && window.mammoth.convertToHtml) return window.mammoth;
@@ -1080,6 +1101,7 @@ function cacheDom() {
   const ids = [
     'saveStatus', 'saveStatusQuiz', 'soundToggle', 'toast',
     'screen-quiz', 'screen-results',
+    'lastQuizResult',
     'quizFileName', 'quizMetaShort', 'questionCounter', 'questionTotal',
     'quizProgress', 'quizProgressBar', 'timerBox', 'timerText', 'timerMode',
     'timerBar', 'timerHint', 'timeUpBanner', 'activeTeamBadge', 'passChain',
@@ -1147,6 +1169,7 @@ function bindEvents() {
   if (dom.downloadCsv) dom.downloadCsv.addEventListener('click', downloadCSV);
   if (dom.soundToggle) dom.soundToggle.addEventListener('click', () => setSoundEnabled(!settings.sound));
   if (dom.keepTimeToggleQuiz) dom.keepTimeToggleQuiz.addEventListener('change', (event) => setKeepTimeOnPass(event.target.checked));
+  if (dom.lastQuizResult) dom.lastQuizResult.addEventListener('click', showLastResults);
   if (dom.teamCards) {
     dom.teamCards.addEventListener('click', (event) => {
       const button = event.target.closest('button[data-team]');
@@ -1198,8 +1221,11 @@ function init() {
   cacheDom();
   bindEvents();
   syncSetupSettings();
+  updateLastResultsButton();
   if (storageAvailable()) {
-    if (!restoreGame() && document.getElementById('screen-selector')) showScreen('selector');
+    const saved = getSavedState();
+    if (saved && saved.phase === 'quiz') { restoreGame(); }
+    else { showScreen('selector'); }
   } else if (document.getElementById('screen-selector')) {
     showScreen('selector');
     setSaveStatus('Auto-save unavailable in this browser', true);

@@ -2827,3 +2827,11 @@ a:focus-visible,
 .celebration-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 999; }
 .confetti { position: absolute; top: -10px; width: 8px; height: 14px; border-radius: 2px; animation: confettiFall 1.5s ease-out forwards; }
 @keyframes confettiFall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+/* Footer */
+.site-footer { margin-top: 40px; padding: 24px 0; border-top: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 0.82rem; text-align: center; }
+.site-footer .footer-inner { display: inline-flex; flex-direction: column; gap: 8px; align-items: center; }
+.site-footer .heart { display: inline-block; }
+.site-footer .disclaimer { margin: 4px 0 0; max-width: 700px; line-height: 1.5; color: var(--muted); }
+.site-footer .footer-links a { color: var(--primary); text-decoration: none; }
+.site-footer .footer-links a:hover { text-decoration: underline; }

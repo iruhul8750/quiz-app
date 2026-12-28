@@ -20,6 +20,7 @@
         </div>
       </a>
          <div class="header-actions">
+           <button id="lastQuizResult" class="btn ghost small" type="button" hidden>Last Quiz Result</button>
            <span id="saveStatus" class="save-status" role="status" aria-live="polite"></span>
          </div>
     </div>
@@ -60,43 +61,6 @@
             </div>
             <div id="selectorStatus" class="alert" hidden></div>
           </section>
-
-          <aside class="card settings-card" aria-labelledby="settingsHeading">
-            <div class="card-heading">
-              <span class="step-number" aria-hidden="true">2</span>
-              <div>
-                <h3 id="settingsHeading">Host settings</h3>
-                <p class="muted">These apply to the current game and are remembered.</p>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <strong>Sound effects</strong>
-                <p class="muted small">Ticking in the final five seconds, a buzzer at zero, and answer cues.</p>
-              </div>
-              <label class="toggle" aria-label="Toggle sound effects">
-                <input id="soundToggleSetup" type="checkbox" checked>
-                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-              </label>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <strong>Keep remaining time on pass</strong>
-                <p class="muted small">When off, every pass gets a fresh 30 seconds. When on, the receiver keeps whatever time is left.</p>
-              </div>
-              <label class="toggle" aria-label="Toggle keeping remaining time on pass">
-                <input id="keepTimeToggleSetup" type="checkbox">
-                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-              </label>
-            </div>
-
-            <div class="settings-note">
-              <strong>How turns work</strong>
-              <p>Question 1 starts with Team A, question 2 with Team B, question 3 with Team C, then repeats. A pass moves the exact same question to the next team. After all three teams pass, the answer is revealed and nobody scores.</p>
-            </div>
-          </aside>
         </div>
       </div>
     </section>
@@ -269,6 +233,17 @@
       </div>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span class="heart">❤️</span> Made with love
+      <p class="disclaimer">This site is for educational quiz presentation purposes only. The author is not responsible for any inaccuracies in user-published question banks.</p>
+      <div class="footer-links">
+        Developed by <strong>iruhul8750</strong> ·
+        <a href="https://github.com/iruhul8750/quiz-app" target="_blank" rel="noopener">GitHub Repository</a>
+      </div>
+    </div>
+  </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
