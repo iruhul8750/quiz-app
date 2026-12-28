@@ -7,7 +7,16 @@
       "quizSlug": "module-1-digital-literacy",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-1-digital-literacy.html",
       "questionCount": 41,
-      "updatedAt": "2026-12-28T15:01:23.557Z"
+      "updatedAt": "2026-12-28T15:04:10.298Z"
+    },
+    {
+      "course": "CCEOP- Computer Essentials and Office Productivity",
+      "courseSlug": "cceop-computer-essentials-and-office-productivity",
+      "quiz": "Module 2 -  Information at the Touch of a Button",
+      "quizSlug": "module-2-information-at-the-touch-of-a-button",
+      "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-2-information-at-the-touch-of-a-button.html",
+      "questionCount": 30,
+      "updatedAt": "2026-12-28T15:04:10.829Z"
     },
     {
       "course": "CCEOP- Computer Essentials and Office Productivity",
@@ -16,7 +25,7 @@
       "quizSlug": "module-3-connected-world",
       "file": "quiz-banks/cceop-computer-essentials-and-office-productivity/module-3-connected-world.html",
       "questionCount": 30,
-      "updatedAt": "2026-12-28T15:01:24.012Z"
+      "updatedAt": "2026-12-28T15:04:11.169Z"
     }
   ]
 }
