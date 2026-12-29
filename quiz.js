@@ -500,6 +500,10 @@ function getCurrentQuestion() {
   return appState.questions.find((question) => question.id === appState.current.id) || null;
 }
 
+function isQuestionClosed(status) {
+  return status === 'resolved' || status === 'revealed' || status === 'all-passed';
+}
+
 function presentQuestionAt(index, startingTeam = TEAMS[index % TEAMS.length]) {
   if (!appState) return;
   const id = appState.order[index];
@@ -550,7 +554,7 @@ function renderOptions(question, current) {
     const label = document.createElement('span');
     label.className = 'option-text'; label.textContent = text;
     button.append(letter, label);
-    if (current.status === 'resolved') {
+    if (isQuestionClosed(current.status)) {
       button.disabled = true;
       if (index === question.answerIndex) button.classList.add('correct');
       if (current.wrongGuesses && current.wrongGuesses.includes(index)) button.classList.add('wrong');
@@ -573,7 +577,7 @@ function renderOptions(question, current) {
 function renderTeams() {
   if (!dom.teamCardsTop) return;
   const current = appState.current;
-  const activeTeam = current && current.status !== 'resolved' ? current.activeTeam : null;
+  const activeTeam = current && !isQuestionClosed(current.status) ? current.activeTeam : null;
   if (dom.activeTeamBadge) {
     dom.activeTeamBadge.className = `team-badge${activeTeam ? ` team-${activeTeam.toLowerCase()}` : ''}`;
     dom.activeTeamBadge.textContent = activeTeam ? `${TEAM_NAMES[activeTeam]}'s turn` : 'Question complete';
@@ -616,9 +620,8 @@ function renderPassChain() {
 function renderHostControls() {
   if (!appState.current) return;
   const current = appState.current;
-  const resolved = current.status === 'resolved';
+  const done = isQuestionClosed(current.status);
   const timeUp = current.status === 'timeUp';
-  const done = resolved;
   if (dom.passButton) dom.passButton.disabled = done;
   if (dom.revealButton) dom.revealButton.disabled = done;
   if (dom.startTimerButton) {
@@ -700,7 +703,7 @@ function updateTimerUI() {
 function updateProgress() {
   if (!dom.quizProgressBar || !appState) return;
   const total = appState.order.length;
-  const completed = appState.current && appState.current.status === 'resolved' ? appState.cursor + 1 : appState.cursor;
+  const completed = appState.current && isQuestionClosed(appState.current.status) ? appState.cursor + 1 : appState.cursor;
   const percent = total > 0 ? Math.max(0, Math.min(100, (completed / total) * 100)) : 0;
   dom.quizProgressBar.style.width = `${percent}%`;
   if (dom.quizProgress) dom.quizProgress.setAttribute('aria-valuenow', String(Math.round(percent)));
@@ -801,7 +804,7 @@ function selectOption(index) {
 function revealAnswer() {
   if (!appState || !appState.current) return;
   const current = appState.current;
-  if (current.status === 'resolved') return;
+  if (isQuestionClosed(current.status)) return;
   const question = getCurrentQuestion();
   current.status = 'revealed'; current.revealed = true; current.timerStarted = false; current.selectedIndex = null; current.correct = false; current.points = 0; current.timeRemainingMs = 0;
   appState.history.push({ id: question ? question.id : current.id, questionNumber: current.questionNumber, text: question ? question.text : '', answerIndex: question ? question.answerIndex : null, team: null, points: 0, correct: false, passCount: current.passCount, status: 'revealed' });
@@ -811,7 +814,7 @@ function revealAnswer() {
 function passQuestion() {
   if (!appState || !appState.current) return;
   const current = appState.current;
-  if (current.status === 'resolved') return;
+  if (isQuestionClosed(current.status)) return;
   const question = getCurrentQuestion();
   const team = current.activeTeam;
   appState.stats[team].passes += 1; current.passCount += 1; current.selectedIndex = null; current.correct = false; current.points = 0;
@@ -832,7 +835,7 @@ function passQuestion() {
 
 function nextQuestion() {
   if (!appState || !appState.current) return;
-  if (appState.current.status !== 'resolved') return;
+  if (!isQuestionClosed(appState.current.status)) return;
   let nextIndex = appState.cursor + 1;
   while (nextIndex < appState.order.length && appState.askedIds.includes(appState.order[nextIndex])) nextIndex += 1;
   if (nextIndex >= appState.order.length) { finishQuiz(); return; }
