@@ -2830,8 +2830,6 @@ a:focus-visible,
 
 /* Footer */
 .site-footer {
-  position: fixed;
-  inset: auto 0 0 0;
   width: 100%;
   padding: 16px 0;
   border-top: 1px solid #1e293b;
@@ -2881,8 +2879,6 @@ a:focus-visible,
   transition: color 0.2s;
 }
 .site-footer .social-link:hover { color: #7dd3fc; }
-/* push body content above footer */
-body { padding-bottom: 90px; }
 
 /* Quiz selection form improvements */
 .setup-grid { gap: 16px; }
