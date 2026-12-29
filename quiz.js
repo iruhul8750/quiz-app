@@ -17,7 +17,7 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const MAX_WARNINGS = 100;
 const TICK_INTERVAL_MS = 200;
-const DEFAULT_SETTINGS = { sound: true, keepTimeOnPass: false, timerMode: 'manual' };
+const DEFAULT_SETTINGS = { sound: true, keepTimeOnPass: false, timerMode: 'auto' };
 
 // ---- State ----
 const dom = {};
@@ -25,7 +25,6 @@ let appState = null;
 let settings = loadSettings();
 let timer = null;
 let toastTimer = null;
-let handoffTimer = null;
 let audioContext = null;
 
 const questionsById = (state) => new Map((state.questions || []).map((question) => [question.id, question]));
@@ -102,7 +101,7 @@ function loadSettings() {
     const raw = localStorage.getItem(STORAGE_SETTINGS);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
-    return { sound: parsed.sound !== false, keepTimeOnPass: parsed.keepTimeOnPass === true, timerMode: parsed.timerMode === 'auto' ? 'auto' : 'manual' };
+    return { sound: parsed.sound !== false, keepTimeOnPass: parsed.keepTimeOnPass === true, timerMode: parsed.timerMode === 'manual' ? 'manual' : 'auto' };
   } catch (error) {
     return { ...DEFAULT_SETTINGS };
   }
@@ -179,7 +178,7 @@ function setKeepTimeOnPass(value) {
   if (dom.keepTimeToggleSetup) dom.keepTimeToggleSetup.checked = settings.keepTimeOnPass;
   if (dom.keepTimeToggleQuiz) dom.keepTimeToggleQuiz.checked = settings.keepTimeOnPass;
   if (dom.passModeHint) {
-    dom.passModeHint.textContent = settings.keepTimeOnPass ? 'The receiving team keeps any remaining time.' : 'A pass starts a fresh 30 seconds for the next team.';
+    dom.passModeHint.textContent = settings.keepTimeOnPass ? 'The receiving team keeps any remaining time. Press Start Timer when they are ready.' : 'A pass stops the timer and gives the next team a fresh 30 seconds. Press Start Timer to begin.';
   }
   saveState();
 }
@@ -503,7 +502,6 @@ function getCurrentQuestion() {
 
 function presentQuestionAt(index, startingTeam = TEAMS[index % TEAMS.length]) {
   if (!appState) return;
-  clearHandoff();
   const id = appState.order[index];
   const question = appState.questions.find((item) => item.id === id);
   if (!question) { finishQuiz(); return; }
@@ -561,8 +559,10 @@ function renderOptions(question, current) {
     } else {
       if (current.wrongGuesses && current.wrongGuesses.includes(index)) {
         button.disabled = true; button.classList.add('wrong');
-      } else {
+      } else if (current.timerStarted) {
         button.addEventListener('click', () => selectOption(index));
+      } else {
+        button.disabled = true;
       }
     }
     fragment.append(button);
@@ -618,11 +618,11 @@ function renderHostControls() {
   const current = appState.current;
   const resolved = current.status === 'resolved';
   const timeUp = current.status === 'timeUp';
-  const done = resolved || current.status === 'revealed' || current.status === 'all-passed';
+  const done = resolved;
   if (dom.passButton) dom.passButton.disabled = done;
   if (dom.revealButton) dom.revealButton.disabled = done;
   if (dom.startTimerButton) {
-    const showStart = settings.timerMode === 'manual' && current.status === 'answering' && !current.timerStarted;
+    const showStart = current.status === 'answering' && !current.timerStarted;
     dom.startTimerButton.hidden = !showStart;
     dom.startTimerButton.disabled = done;
   }
@@ -642,7 +642,7 @@ function renderHostControls() {
   }
   if (dom.keepTimeToggleQuiz) dom.keepTimeToggleQuiz.checked = settings.keepTimeOnPass;
   if (dom.passModeHint) {
-    dom.passModeHint.textContent = settings.keepTimeOnPass ? 'The receiving team keeps any remaining time.' : 'A pass starts a fresh 30 seconds for the next team.';
+    dom.passModeHint.textContent = settings.keepTimeOnPass ? 'The receiving team keeps any remaining time. Press Start Timer when they are ready.' : 'A pass stops the timer and gives the next team a fresh 30 seconds. Press Start Timer to begin.';
   }
 }
 
@@ -671,12 +671,13 @@ function updateTimerUI() {
   if (!dom.timerBox || !appState.current) return;
   const current = appState.current;
   if (current.status === 'answering') {
-    const remainingMs = timer && timer.running ? timer.remaining : Math.max(0, current.timeRemainingMs || 0);
+    const running = Boolean(timer && timer.running);
+    const remainingMs = running ? timer.remaining : Math.max(0, current.timeRemainingMs || 0);
     const seconds = Math.ceil(remainingMs / 1000);
     if (dom.timerText) dom.timerText.textContent = String(Math.min(TIMER_SECONDS, seconds));
-    if (dom.timerMode) dom.timerMode.textContent = 'Answer';
-    if (dom.timerHint) { dom.timerHint.textContent = seconds > 0 && seconds <= 5 ? 'Hurry up — time is almost up' : `${TIMER_SECONDS} seconds to answer`; }
-    dom.timerBox.classList.toggle('warning', seconds > 0 && seconds <= 10);
+    if (dom.timerMode) dom.timerMode.textContent = running ? 'Answer' : 'Ready';
+    if (dom.timerHint) dom.timerHint.textContent = running ? (seconds > 0 && seconds <= 5 ? 'Hurry up — time is almost up' : `${TIMER_SECONDS} seconds to answer`) : 'Press Start Timer';
+    dom.timerBox.classList.toggle('warning', running && seconds > 0 && seconds <= 10);
     dom.timerBox.classList.remove('danger', 'resolved');
     if (dom.timerBar) { dom.timerBar.style.width = `${Math.max(0, Math.min(100, (remainingMs / (TIMER_SECONDS * 1000)) * 100))}%`; }
     return;
@@ -723,18 +724,14 @@ function startTimerHandler() {
   if (!appState || !appState.current) return;
   const current = appState.current;
   if (current.status !== 'answering') return;
+  if (current.timeRemainingMs <= 0) current.timeRemainingMs = TIMER_SECONDS * 1000;
   current.timerStarted = true;
   current.savedAt = Date.now();
-  startTimer(current.timeRemainingMs || TIMER_SECONDS * 1000);
+  startTimer(current.timeRemainingMs);
   renderQuiz(); saveState();
 }
 
-function clearHandoff() {
-  if (handoffTimer) { window.clearTimeout(handoffTimer); handoffTimer = null; }
-}
-
 function stopTimer() {
-  clearHandoff();
   if (timer && timer.intervalId) window.clearInterval(timer.intervalId);
   timer = null;
 }
@@ -748,14 +745,12 @@ function handleTimeUp() {
   if (!appState || !appState.current) return;
   const current = appState.current;
   if (current.status !== 'answering') return;
-  stopTimer(); current.timerStarted = settings.timerMode === 'auto'; current.timeRemainingMs = 0;
+  stopTimer(); current.timerStarted = false; current.timeRemainingMs = TIMER_SECONDS * 1000;
   const next = nextTeam(current.activeTeam);
   current.passedTo = next; current.activeTeam = next;
   current.passCount += 1;
-  current.timeRemainingMs = TIMER_SECONDS * 1000;
   current.status = 'answering';
-  if (settings.timerMode === 'auto') { current.savedAt = Date.now(); startTimer(TIMER_SECONDS * 1000); }
-  renderQuiz(); saveState(); playBuzzer(); showToast(`Time's up. Passed to ${TEAM_NAMES[next]}.`);
+  renderQuiz(); saveState(); playBuzzer(); showToast(`Time's up. Passed to ${TEAM_NAMES[next]}. Start the timer when ready.`);
 }
 
 function selectOption(index) {
@@ -798,23 +793,9 @@ function selectOption(index) {
   current.passCount += 1;
   current.status = 'answering';
   current.timerStarted = false;
+  current.timeRemainingMs = TIMER_SECONDS * 1000;
   renderQuiz(); saveState(); playPassTone();
-
-  if (settings.timerMode === 'auto') {
-    // Stop on the click, then hand off to the next team after a short pause.
-    current.savedAt = Date.now();
-    clearHandoff();
-    handoffTimer = window.setTimeout(() => {
-      handoffTimer = null;
-      if (appState && appState.current === current && current.status === 'answering' && settings.timerMode === 'auto') {
-        current.timerStarted = true; current.savedAt = Date.now();
-        startTimer(current.timeRemainingMs || TIMER_SECONDS * 1000);
-      }
-    }, 1500);
-    showToast(`Wrong answer marked. Passed to ${TEAM_NAMES[next]}. Timer stopped — next team's turn starting…`);
-  } else {
-    showToast(`Wrong answer marked. Passed to ${TEAM_NAMES[next]}. Start the timer for the next team.`);
-  }
+  showToast(`Wrong answer marked. Passed to ${TEAM_NAMES[next]}. Start the timer for the next team.`);
 }
 
 function revealAnswer() {
@@ -822,7 +803,7 @@ function revealAnswer() {
   const current = appState.current;
   if (current.status === 'resolved') return;
   const question = getCurrentQuestion();
-  current.status = 'revealed'; current.revealed = true; current.selectedIndex = null; current.correct = false; current.points = 0; current.timeRemainingMs = 0;
+  current.status = 'revealed'; current.revealed = true; current.timerStarted = false; current.selectedIndex = null; current.correct = false; current.points = 0; current.timeRemainingMs = 0;
   appState.history.push({ id: question ? question.id : current.id, questionNumber: current.questionNumber, text: question ? question.text : '', answerIndex: question ? question.answerIndex : null, team: null, points: 0, correct: false, passCount: current.passCount, status: 'revealed' });
   stopTimer(); renderQuiz(); saveState(); showToast('Answer revealed. No points awarded.');
 }
@@ -840,18 +821,18 @@ function passQuestion() {
     stopTimer(); renderQuiz(); saveState(); playResultTone(false); showToast('All three teams passed. Answer revealed — 0 points.');
     return;
   }
+  stopTimer();
   const next = nextTeam(team);
   current.passedTo = next; current.activeTeam = next;
   if (current.status === 'timeUp' || !settings.keepTimeOnPass || current.timeRemainingMs <= 0) { current.timeRemainingMs = TIMER_SECONDS * 1000; }
+  current.timerStarted = false;
   current.status = 'answering';
-  startTimer(current.timeRemainingMs);
-  renderQuiz(); saveState(); playPassTone(); showToast(`Passed to ${TEAM_NAMES[next]}. ${Math.ceil(current.timeRemainingMs / 1000)} seconds left.`);
+  renderQuiz(); saveState(); playPassTone(); showToast(`Passed to ${TEAM_NAMES[next]}. ${Math.ceil(current.timeRemainingMs / 1000)} seconds left. Start the timer when ready.`);
 }
 
 function nextQuestion() {
   if (!appState || !appState.current) return;
   if (appState.current.status !== 'resolved') return;
-  clearHandoff();
   let nextIndex = appState.cursor + 1;
   while (nextIndex < appState.order.length && appState.askedIds.includes(appState.order[nextIndex])) nextIndex += 1;
   if (nextIndex >= appState.order.length) { finishQuiz(); return; }
@@ -1155,7 +1136,7 @@ function restoreGame() {
     const elapsed = Math.max(0, Date.now() - (current.savedAt || 0));
     const remaining = Math.max(0, current.timeRemainingMs - elapsed);
     if (remaining <= 0) { current.status = 'timeUp'; current.timeRemainingMs = 0; renderQuiz(); saveState(); showToast("Saved game restored — time has run out.", 4200); }
-    else { current.timeRemainingMs = remaining; current.timerStarted = true; renderQuiz(); startTimer(remaining); showToast('Saved game restored.', 2500); }
+    else { current.timeRemainingMs = remaining; if (current.timerStarted) { renderQuiz(); startTimer(remaining); showToast('Saved game restored.', 2500); } else { renderQuiz(); showToast('Saved game restored — press Start Timer when ready.', 2500); } }
   } else { renderQuiz(); showToast('Saved game restored.', 2500); }
   return true;
 }

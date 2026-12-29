@@ -32,9 +32,9 @@ function loadQuizSettings() {
   try {
     const raw = localStorage.getItem(ADMIN_STORAGE_SETTINGS);
     const parsed = raw ? JSON.parse(raw) : {};
-    return { sound: parsed.sound !== false, keepTimeOnPass: parsed.keepTimeOnPass === true, timerMode: parsed.timerMode === 'auto' ? 'auto' : 'manual' };
+    return { sound: parsed.sound !== false, keepTimeOnPass: parsed.keepTimeOnPass === true, timerMode: parsed.timerMode === 'manual' ? 'manual' : 'auto' };
   } catch (error) {
-    return { sound: true, keepTimeOnPass: false, timerMode: 'manual' };
+    return { sound: true, keepTimeOnPass: false, timerMode: 'auto' };
   }
 }
 function saveQuizSettings(next) {
