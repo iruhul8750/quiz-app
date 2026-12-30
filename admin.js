@@ -193,48 +193,46 @@ async function rebuildManifest() {
 let pdfjsLib = null;
 async function ensurePdfJs() {
   if (pdfjsLib) return pdfjsLib;
+  const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   if (!window.pdfjsLib) {
-    const sources = [
-      'https://unpkg.com/pdfjs-dist@4.8.69/build/pdf.min.js',
-      'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.js',
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.js'
-    ];
-    let loaded = false;
-    for (const src of sources) {
-      try {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = src;
-          script.crossOrigin = 'anonymous';
-          script.onload = resolve;
-          script.onerror = () => reject(new Error('load failed'));
-          document.head.appendChild(script);
-        });
-        loaded = true;
-        break;
-      } catch (e) { /* try next */ }
-    }
-    if (!loaded) throw new Error('Could not load pdf.js from CDN.');
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = base + 'pdf.min.js';
+      script.onload = resolve;
+      script.onerror = () => {
+        script.remove();
+        reject(new Error('Could not load pdf.js from CDN.'));
+      };
+      document.head.appendChild(script);
+    });
   }
   pdfjsLib = window.pdfjsLib;
-  if (pdfjsLib.GlobalWorkerOptions) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.8.69/build/pdf.worker.min.js';
-  }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
   return pdfjsLib;
 }
 
 async function extractPdfText(file) {
   const pdfjs = await ensurePdfJs();
-  const arrayBuffer = await file.arrayBuffer();
-  const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
-  const parts = [];
+  const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  const lines = [];
   for (let i = 1; i <= pdf.numPages; i += 1) {
     const page = await pdf.getPage(i);
-    const textContent = await page.getTextContent();
-    const pageText = textContent.items.map((item) => item.str).join(' ');
-    parts.push(pageText);
+    const { items } = await page.getTextContent();
+    let line = '';
+    let lastY = null;
+    items.forEach((item) => {
+      const y = item.transform[5];
+      // A change in vertical position means a new line
+      if (lastY !== null && Math.abs(y - lastY) > 2 && line.trim()) {
+        lines.push(line.trim());
+        line = '';
+      }
+      line += item.str;
+      if (item.str.trim()) lastY = y;
+    });
+    if (line.trim()) lines.push(line.trim());
   }
-  return parts.join('\n');
+  return lines.join('\n');
 }
 
 async function convertFileToQuestions(file) {
