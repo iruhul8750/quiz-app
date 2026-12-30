@@ -446,5 +446,112 @@
     });
   })();
   </script>
+
+  <script>
+/* Custom dropdowns. The native <select> stays hidden, so existing code keeps working. */
+(function () {
+  'use strict';
+
+  function enhance(select, labelText) {
+    if (!select) return;
+    const wrap = document.createElement('div');
+    const button = document.createElement('button');
+    const list = document.createElement('ul');
+    let active = -1;
+
+    wrap.className = 'cs';
+    button.type = 'button';
+    button.className = 'cs-button';
+    button.setAttribute('role', 'combobox');
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', select.id + 'List');
+    list.id = select.id + 'List';
+    list.className = 'cs-list';
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', labelText);
+    list.hidden = true;
+
+    select.after(wrap);
+    wrap.append(button, list);
+    select.hidden = true;
+
+    const choices = () => [...select.options].filter((o) => !o.disabled);
+
+    function sync() {
+      const current = select.options[select.selectedIndex];
+      button.textContent = current ? current.textContent : '— Select a ' + labelText.toLowerCase() + ' —';
+      button.setAttribute('aria-label', labelText + ': ' + button.textContent);
+      button.disabled = select.disabled || choices().length === 0;
+      list.replaceChildren(...choices().map((option, i) => {
+        const item = document.createElement('li');
+        item.id = list.id + '-' + i;
+        item.textContent = option.textContent;
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', String(option.selected));
+        item.addEventListener('click', () => choose(i));
+        item.addEventListener('mousemove', () => highlight(i, false));
+        return item;
+      }));
+      close();
+    }
+
+    function highlight(index, scroll = true) {
+      const items = list.children;
+      if (!items.length) return;
+      active = Math.max(0, Math.min(index, items.length - 1));
+      [...items].forEach((item, i) => item.classList.toggle('active', i === active));
+      button.setAttribute('aria-activedescendant', items[active].id);
+      if (scroll) items[active].scrollIntoView({ block: 'nearest' });
+    }
+
+    function open() {
+      list.hidden = false;
+      wrap.classList.add('open');
+      button.setAttribute('aria-expanded', 'true');
+      highlight(Math.max(0, choices().findIndex((o) => o.selected)));
+    }
+
+    function close() {
+      list.hidden = true;
+      wrap.classList.remove('open');
+      button.setAttribute('aria-expanded', 'false');
+      button.removeAttribute('aria-activedescendant');
+    }
+
+    function choose(index) {
+      const option = choices()[index];
+      if (!option) return;
+      const changed = !option.selected;
+      select.value = option.value;
+      sync();
+      button.focus();
+      if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    button.addEventListener('click', () => (list.hidden ? open() : close()));
+    button.addEventListener('keydown', (event) => {
+      const key = event.key;
+      if (key === 'Tab' || key === 'Escape') { close(); return; }
+      const moves = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: list.children.length - 1 };
+      if (!(key in moves) && key !== 'Enter' && key !== ' ') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (list.hidden) open();
+      else if (key in moves) highlight(moves[key]);
+      else choose(active);
+    });
+    document.addEventListener('click', (event) => { if (!wrap.contains(event.target)) close(); });
+
+    // Re-draw when options are reloaded or the select is enabled/disabled
+    new MutationObserver(sync).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+    sync();
+  }
+
+  enhance(document.getElementById('courseSelect'), 'Course');
+  enhance(document.getElementById('quizSelect'), 'Quiz');
+})();
+</script>
+
 </body>
 </html>

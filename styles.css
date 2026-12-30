@@ -2843,7 +2843,11 @@ main { flex: 1 0 auto; }
   color: #e2e8f0;
   font-size: 0.82rem;
   text-align: center;
-  z-index: 100;
+  z-index: 0; /* was 100 */
+}
+.selector-card:has(.cs.open) {
+  position: relative;
+  z-index: 20;
 }
 .site-footer .footer-inner {
   display: inline-flex;
@@ -2921,3 +2925,135 @@ select option { padding: 8px 10px; }
 /* Cursor pointer on dropdown/interactive fields */
 select, input[list], button { cursor: pointer; }
 input[list]:hover { cursor: pointer; }
+
+/* ==========================================================================
+   Custom dropdowns with styled scrollbar
+   ========================================================================== */
+
+/* ---------- Layout ---------- */
+.selector-card select[hidden] {
+  display: none;
+}
+
+.selector-card:has(.cs.open) {
+  position: relative;
+  z-index: 20;
+}
+
+.cs {
+  position: relative;
+  width: 100%;
+}
+
+/* ---------- Dropdown button ---------- */
+.cs-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Arrow icon */
+.cs-button::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+}
+
+.cs.open .cs-button,
+.cs-button:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.cs-button:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.cs-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Dropdown list ---------- */
+.cs-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 220px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+}
+
+.cs-list[hidden] {
+  display: none;
+}
+
+.cs-list li {
+  padding: 9px 12px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.cs-list li.active {
+  background: var(--primary-soft);
+}
+
+.cs-list li[aria-selected="true"] {
+  color: var(--primary-strong);
+  font-weight: 700;
+}
+
+/* ---------- Scrollbar: Chrome, Edge, Safari ---------- */
+.cs-list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.cs-list::-webkit-scrollbar-track {
+  margin: 6px 0;
+  background: transparent;
+}
+
+.cs-list::-webkit-scrollbar-thumb {
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.cs-list::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-strong);
+}
+
+/* ---------- Scrollbar: Firefox ---------- */
+@supports not selector(::-webkit-scrollbar) {
+  .cs-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--primary) transparent;
+  }
+}
