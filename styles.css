@@ -1235,7 +1235,7 @@ a:focus-visible,
 .team-cards-horizontal .team-card {
   flex: 1 1 0;
   min-width: 0;
-  padding: 8px 12px;
+  padding: 7px 10px;
   text-align: center;
 }
 
@@ -1334,7 +1334,7 @@ a:focus-visible,
 .team-cards-horizontal .team-card {
   flex: 1 1 0;
   min-width: 0;
-  padding: 8px 12px;
+  padding: 7px 10px;
 }
 
 .option {
@@ -1505,6 +1505,10 @@ a:focus-visible,
 
   #screen-quiz .team-cards-horizontal .team-name {
     font-size: 0.82rem;
+  }
+
+  #screen-quiz .team-cards-horizontal .turn-pill {
+    display: none;
   }
 
   #screen-quiz .team-cards-horizontal .team-score strong {
@@ -1693,7 +1697,14 @@ a:focus-visible,
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   font-weight: 900;
+}
+.team-name > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .turn-pill {
@@ -1724,7 +1735,7 @@ a:focus-visible,
 
 .score {
   min-width: 2ch;
-  font-size: 1.8rem;
+  font-size: 1.6rem;
   font-weight: 900;
   line-height: 1;
   text-align: right;
@@ -1742,14 +1753,14 @@ a:focus-visible,
 }
 
 .score-tools button {
-  width: 34px;
-  height: 26px;
+  width: 32px;
+  height: 24px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 900;
   line-height: 1;
   cursor: pointer;
@@ -2901,16 +2912,38 @@ main { flex: 1 0 auto; }
 .info-card p { text-align: left; }
 .info-card .muted.small { text-align: left; line-height: 1.6; }
 
-/* Mobile: stack team cards horizontally on small screens */
+/* Mobile: give the scoreboard its own row and use compact stacked cards */
 @media (max-width: 640px) {
-  .team-cards-horizontal { flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .team-cards-horizontal .team-card { min-width: auto; width: 39%; max-width: 44%; padding: 6px 8px; }
-  .team-card .team-identity { padding: 2px 4px; }
-  .team-card .team-name { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .team-card .team-meta { font-size: 0.65rem; }
-  .team-card .team-score { font-size: 0.8rem; }
-  .team-card .score-tools button { padding: 2px 6px; font-size: 0.7rem; min-width: 24px; }
-  .turn-pill { font-size: 0.6rem; padding: 1px 4px; }
+  #screen-quiz .quiz-top-banner { flex-wrap: wrap; }
+  #screen-quiz .team-cards-horizontal { order: 3; flex: 1 0 100%; width: 100%; gap: 6px; }
+  #screen-quiz .team-cards-horizontal .team-card {
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    padding: 6px 8px;
+    gap: 6px;
+    text-align: left;
+  }
+  #screen-quiz .team-cards-horizontal .team-identity { padding: 0; }
+  #screen-quiz .team-cards-horizontal .team-name { font-size: 0.8rem; }
+  #screen-quiz .team-cards-horizontal .turn-pill { display: none; }
+  #screen-quiz .team-cards-horizontal .team-meta { display: none; }
+  #screen-quiz .team-cards-horizontal .team-score { width: 100%; justify-content: space-between; gap: 6px; }
+  #screen-quiz .team-cards-horizontal .score { font-size: 1.1rem; }
+  #screen-quiz .team-cards-horizontal .score-tools { flex-direction: row; gap: 4px; }
+  #screen-quiz .team-cards-horizontal .score-tools button { width: 28px; height: 24px; padding: 0; font-size: 0.7rem; min-width: 0; }
+}
+
+@media (max-width: 360px) {
+  #screen-quiz .team-cards-horizontal .team-card { padding: 5px 6px; gap: 4px; }
+  #screen-quiz .team-cards-horizontal .team-identity { gap: 6px; }
+  #screen-quiz .team-cards-horizontal .team-name { font-size: 0.75rem; }
+  #screen-quiz .team-cards-horizontal .score { font-size: 1rem; }
+  #screen-quiz .team-cards-horizontal .score-tools button { width: 22px; height: 22px; font-size: 0.65rem; }
 }
 
 /* Admin button hints */
